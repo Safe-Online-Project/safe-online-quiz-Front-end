@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f8f6" />
+  <meta name="description" content="Create your Safe Online Quiz account using your institutional email and class invitation code." />
+  <title>Create Account | Safe Online Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/auth.css" />
+</head>
+<body>
+  <div class="page-shell register-page">
+    <header class="site-header">
+      <a class="brand" href="../index.html" aria-label="Safe Online Quiz home">
+        <img src="../assets/safe-online-quiz-logo.png" alt="" class="brand-logo" />
+        <span>Safe Online Quiz</span>
+      </a>
+
+      <a class="account-link" href="login.html">
+        Already have an account? <span>Sign In</span>
+      </a>
+    </header>
+
+    <main class="main-content register-main">
+      <section class="register-card" aria-labelledby="registerTitle">
+        <div class="register-heading">
+          <h1 id="registerTitle">Create Your Account</h1>
+          <p>Register with your institutional email and class invitation code.</p>
+        </div>
+
+        <form id="registerForm" novalidate>
+          <div class="register-grid">
+            <div class="form-group register-field">
+              <label for="fullName">Full Name</label>
+              <div class="input-wrap">
+                <input id="fullName" name="fullName" type="text" placeholder="Dara Sok" autocomplete="name" maxlength="100" required />
+              </div>
+              <small class="field-error" id="fullNameError"></small>
+            </div>
+
+            <div class="form-group register-field">
+              <label for="invitationCode">Class invitation code</label>
+              <div class="input-wrap">
+                <input id="invitationCode" name="invitationCode" type="text" placeholder="SQ-2026-AB12CD34" autocomplete="off" autocapitalize="characters" maxlength="40" required aria-describedby="invitationCodeHint" />
+              </div>
+              <small class="field-hint" id="invitationCodeHint">Ask your teacher or school admin for a class code. The code will be verified when you register.</small>
+              <small class="field-error" id="invitationCodeError"></small>
+            </div>
+          </div>
+
+          <div class="form-group register-field">
+            <label for="institutionalEmail">Institutional Email</label>
+            <div class="input-wrap">
+              <input id="institutionalEmail" name="email" type="email" placeholder="dara.sok@university.edu" autocomplete="email" maxlength="254" required />
+            </div>
+            <small class="field-error" id="institutionalEmailError"></small>
+          </div>
+
+          <div class="form-group register-field">
+            <label for="registerPassword">Password</label>
+            <div class="input-wrap">
+              <input id="registerPassword" name="password" type="password" placeholder="Minimum 8 characters" autocomplete="new-password" minlength="8" required />
+              <button class="password-toggle" id="toggleRegisterPassword" type="button" aria-label="Show password" title="Show password">
+                <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.7" />
+                </svg>
+              </button>
+            </div>
+            <small class="field-error" id="registerPasswordError"></small>
+          </div>
+
+          <div class="form-group register-field">
+            <label for="confirmPassword">Confirm Password</label>
+            <div class="input-wrap">
+              <input id="confirmPassword" name="confirmPassword" type="password" placeholder="Re-enter your password" autocomplete="new-password" required />
+              <button class="password-toggle" id="toggleConfirmPassword" type="button" aria-label="Show password" title="Show password">
+                <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.7" />
+                </svg>
+              </button>
+            </div>
+            <small class="field-error" id="confirmPasswordError"></small>
+          </div>
+
+          <button class="sign-in-button register-submit" id="createAccountSubmit" type="submit">
+            <span class="button-text">Create Account</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+          <p class="form-feedback register-feedback" id="registerFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>© <span id="registerYear">2026</span> Safe Online Quiz</span>
+      <span class="footer-dot">·</span>
+      <span>Academic Assessment Platform</span>
+    </footer>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth/register.js"></script>
+</body>
+</html>

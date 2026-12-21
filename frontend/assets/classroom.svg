@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480" role="img" aria-labelledby="title desc">
+  <title id="title">Online examination classroom</title>
+  <desc id="desc">A teacher and students working on computers in a bright classroom.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8fdfb"/><stop offset="1" stop-color="#eaf6f0"/></linearGradient>
+    <linearGradient id="screen" x1="0" x2="1"><stop stop-color="#d8f1e5"/><stop offset="1" stop-color="#b7e4d0"/></linearGradient>
+  </defs>
+  <rect x="23" y="24" width="714" height="420" rx="24" fill="url(#wall)"/>
+  <path d="M60 365h644" stroke="#c8ded4" stroke-width="3"/>
+  <path d="M71 67h150v119H71z" fill="#fff" stroke="#cbded5" stroke-width="5"/>
+  <path d="M146 67v119M71 126h150" stroke="#d9e9e1" stroke-width="4"/>
+  <path d="M531 61h125v111H531z" fill="#fff" stroke="#cbded5" stroke-width="5"/>
+  <path d="M593 61v111M531 116h125" stroke="#d9e9e1" stroke-width="4"/>
+  <rect x="258" y="49" width="194" height="108" rx="8" fill="#e5f5ed" stroke="#a8cfbd" stroke-width="4"/>
+  <path d="M279 76h151M279 92h104M279 108h130" stroke="#b7d9c9" stroke-width="6" stroke-linecap="round"/>
+  <!-- teacher -->
+  <path d="M171 195c-2-30 16-51 42-51 26 0 41 22 38 51l-8 38h-63z" fill="#213d37"/>
+  <circle cx="213" cy="158" r="24" fill="#bd8267"/>
+  <path d="M188 155c2-25 41-39 55-11-15-8-25-8-38-1l-17 18z" fill="#243b35"/>
+  <path d="M190 190 163 211l-5 105h104l-10-107-26-19z" fill="#f4fbf7" stroke="#b7d5c7" stroke-width="3"/>
+  <path d="m190 195 23 31 18-31" fill="#c6ead9"/>
+  <path d="m185 213-23 55 16 9 29-48M248 212l25 48-13 11-31-39" fill="#bd8267"/>
+  <path d="M204 224h23v68h-23z" fill="#d4eee2"/>
+  <path d="M179 316h24v45h-24zM224 316h24v45h-24z" fill="#2b5148"/>
+  <path d="M170 359h39v8h-39M217 359h39v8h-39" fill="#263f39"/>
+  <!-- student left -->
+  <circle cx="350" cy="225" r="23" fill="#a86d55"/>
+  <path d="M328 220c-2-23 12-37 30-36 17 2 24 16 20 35-13-10-31-10-50 1z" fill="#273c36"/>
+  <path d="M324 254 350 242l28 12 15 75h-82z" fill="#207e65"/>
+  <path d="M339 309h23l-2 55h-21z" fill="#314a44"/>
+  <path d="M334 361h-15l-7 7h39l-4-7M360 361h-4l-3 7h37l-8-7" fill="#253f38"/>
+  <!-- left desk and laptop -->
+  <path d="M284 316h143l-9 12H294z" fill="#d3e7de"/>
+  <path d="M310 275h63v41h-63z" rx="4" fill="#2e5c51"/>
+  <rect x="316" y="281" width="51" height="29" rx="2" fill="url(#screen)"/>
+  <path d="M307 316h70l-8 7h-54z" fill="#789c8b"/>
+  <path d="M300 328v44M412 328v44" stroke="#9bbcae" stroke-width="5"/>
+  <!-- student right -->
+  <circle cx="554" cy="228" r="24" fill="#bd8267"/>
+  <path d="M530 220c3-22 17-34 35-30 17 4 21 17 17 33-12-10-31-11-52-3z" fill="#253f39"/>
+  <path d="M526 256 553 244l31 11 15 76h-91z" fill="#176e58"/>
+  <path d="M542 319h24l5 43h-23z" fill="#34554c"/>
+  <path d="M541 361h-17l-6 8h43l-5-8M571 361h-8l-2 8h40l-9-8" fill="#253f39"/>
+  <!-- right desk computer -->
+  <path d="M466 320h183l-10 13H477z" fill="#d1e7dd"/>
+  <rect x="514" y="255" width="82" height="57" rx="5" fill="#31584e"/>
+  <rect x="521" y="262" width="68" height="43" rx="3" fill="url(#screen)"/>
+  <path d="M551 312v9h9v-9M538 324h36" stroke="#789d8c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M483 333v39M632 333v39" stroke="#9bbcae" stroke-width="5"/>
+  <!-- books and desk plant -->
+  <path d="M93 339h76v14H93z" fill="#a8d8c1"/><path d="M101 326h65v13h-65z" fill="#d7bca4"/>
+  <path d="M670 333v-32m0 9c-18-22-28-12-24-2 7 12 18 9 24 2m0-9c16-24 28-13 22-2-6 11-17 11-22 2" fill="none" stroke="#4a9b78" stroke-width="6" stroke-linecap="round"/>
+  <path d="M654 334h33l-5 24h-23z" fill="#a8d8c1"/>
+  <path d="M110 80h32" stroke="#b8d8ca" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="681" cy="92" r="13" fill="#d7eee3"/>
+  <path d="m676 92 4 4 7-9" fill="none" stroke="#4caa83" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

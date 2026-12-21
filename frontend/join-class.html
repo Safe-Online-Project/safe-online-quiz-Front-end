@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f8f6" />
+  <meta name="description" content="Join your invited Safe Online Quiz class." />
+  <title>Join Class | Safe Online Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/auth.css" />
+  <style>
+    .join-card { width:min(100% - 32px, 560px); margin:48px auto; padding:36px; background:#fff; border:1px solid #e5eee9; border-radius:20px; box-shadow:0 18px 50px rgba(23,54,42,.08); }
+    .join-card h1 { margin:0 0 10px; font-size:28px; }
+    .join-card p { color:#63756d; line-height:1.65; }
+    .join-details { margin:22px 0; padding:18px; border-radius:14px; background:#f2f8f5; }
+    .join-details div { display:flex; justify-content:space-between; gap:16px; padding:6px 0; }
+    .join-details span { color:#687b72; }
+    .join-details strong { text-align:right; color:#17362a; }
+    .join-actions { display:grid; gap:12px; margin-top:20px; }
+    .join-error { color:#b42318 !important; }
+    .join-success { color:#087f5b !important; }
+    .join-hidden { display:none !important; }
+    .join-note { font-size:13px; margin-top:14px; }
+    @media(max-width:560px){ .join-card{padding:24px 20px;margin:24px auto}.join-details div{display:block}.join-details strong{display:block;text-align:left;margin-top:3px} }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Safe Online Quiz home"><img src="assets/safe-online-quiz-logo.png" alt="" class="brand-logo" /><span>Safe Online Quiz</span></a>
+      <a class="account-link" href="auth/login.html">Already have an account? <span>Sign In</span></a>
+    </header>
+    <main class="join-card">
+      <div class="register-heading"><h1 id="joinTitle">Join your class</h1><p id="joinMessage">Checking your invitation link...</p></div>
+      <div id="joinDetails" class="join-details join-hidden"></div>
+      <section id="existingAccount" class="join-hidden">
+        <p id="existingAccountMessage"></p>
+        <div class="join-actions">
+          <button class="sign-in-button" id="acceptInviteButton" type="button">Join this class</button>
+          <a class="text-link" id="inviteLoginLink" href="auth/login.html">Sign in with this email</a>
+          <button class="text-link" id="switchAccountButton" type="button" style="border:0;background:none">Use another account</button>
+        </div>
+      </section>
+      <section id="newAccount" class="join-hidden">
+        <p>Create your student account using the email address that received this invitation.</p>
+        <form id="joinRegisterForm" novalidate>
+          <div class="form-group register-field"><label for="studentName">Full name</label><div class="input-wrap"><input id="studentName" name="name" type="text" maxlength="120" autocomplete="name" required /></div><small class="field-error" id="studentNameError"></small></div>
+          <div class="form-group register-field"><label for="studentPassword">Create password</label><div class="input-wrap"><input id="studentPassword" name="password" type="password" minlength="8" autocomplete="new-password" required /></div><small class="field-hint">At least 8 characters, including one letter and one number.</small><small class="field-error" id="studentPasswordError"></small></div>
+          <div class="form-group register-field"><label for="studentPasswordConfirm">Confirm password</label><div class="input-wrap"><input id="studentPasswordConfirm" name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required /></div><small class="field-error" id="studentPasswordConfirmError"></small></div>
+          <button class="sign-in-button register-submit" id="joinRegisterSubmit" type="submit">Create account and join class</button>
+          <p class="form-feedback register-feedback" id="joinFeedback" role="status" aria-live="polite"></p>
+        </form>
+        <p class="join-note">Already registered? <a class="text-link" id="newAccountLoginLink" href="auth/login.html">Sign in instead</a>.</p>
+      </section>
+    </main>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/join-class.js"></script>
+</body>
+</html>
