@@ -2850,6 +2850,8 @@
 
   function toggleTheme(force) {
     document.body.classList.toggle('dark-mode', Boolean(force));
+    document.documentElement.dataset.theme = force ? 'dark' : 'light';
+    localStorage.setItem('safe-online-theme', force ? 'dark' : 'light');
     localStorage.setItem('safeQuizDemoDark', String(Boolean(force)));
     const button = document.querySelector('#themeToggle');
     button.innerHTML = `<i class="bi ${force ? 'bi-sun' : 'bi-moon'}"></i>`;
@@ -2975,7 +2977,13 @@
       toast('A profile photo update could not be loaded.', true);
     }
   });
-  if (localStorage.getItem('safeQuizDemoDark') === 'true') toggleTheme(true);
+  const sharedTheme = localStorage.getItem('safe-online-theme');
+  const shouldUseDarkTheme = sharedTheme ? sharedTheme === 'dark' : localStorage.getItem('safeQuizDemoDark') === 'true';
+  toggleTheme(shouldUseDarkTheme);
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'safe-online-theme') return;
+    toggleTheme(event.newValue === 'dark');
+  });
   document.querySelector('#languageSelect').value = currentLanguage;
   document.documentElement.lang = currentLanguage;
   document.body.style.fontFamily = currentLanguage === 'km' ? '"Noto Sans Khmer", "Inter", system-ui, sans-serif' : '"Inter", "Noto Sans Khmer", system-ui, sans-serif';

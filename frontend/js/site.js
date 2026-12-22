@@ -41,6 +41,9 @@ themeToggle?.addEventListener('click', () => {
   localStorage.setItem('safe-online-theme', nextTheme);
   applyTheme(nextTheme);
 });
+window.addEventListener('storage', (event) => {
+  if (event.key === 'safe-online-theme') applyTheme(event.newValue === 'dark' ? 'dark' : 'light');
+});
 
 // FAQ accordion: keep one answer open at a time.
 document.querySelectorAll('.faq-question').forEach((button) => {

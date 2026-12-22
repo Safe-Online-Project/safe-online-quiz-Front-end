@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,6 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/auth.css" />
+  <script>
+    const savedTheme = localStorage.getItem('safe-online-theme');
+    document.documentElement.dataset.theme = savedTheme || 'dark';
+  </script>
 </head>
 <body>
   <div class="page-shell register-page">
@@ -19,9 +23,12 @@
         <span>Safe Online Quiz</span>
       </a>
 
-      <a class="account-link" href="login.html">
-        Already have an account? <span>Sign In</span>
-      </a>
+      <div class="register-header-actions">
+        <button class="theme-toggle" id="registerThemeToggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <span id="registerThemeToggleIcon" aria-hidden="true">☀</span>
+        </button>
+        <a class="account-link" href="login.html"><span>Sign In</span></a>
+      </div>
     </header>
 
     <main class="main-content register-main">
@@ -54,7 +61,7 @@
           <div class="form-group register-field">
             <label for="institutionalEmail">Institutional Email</label>
             <div class="input-wrap">
-              <input id="institutionalEmail" name="email" type="email" placeholder="dara.sok@university.edu" autocomplete="email" maxlength="254" required />
+              <input id="institutionalEmail" name="email" type="email" placeholder="example@gmail.com" autocomplete="email" maxlength="254" required />
             </div>
             <small class="field-error" id="institutionalEmailError"></small>
           </div>
@@ -95,12 +102,6 @@
         </form>
       </section>
     </main>
-
-    <footer class="site-footer">
-      <span>© <span id="registerYear">2026</span> Safe Online Quiz</span>
-      <span class="footer-dot">·</span>
-      <span>Academic Assessment Platform</span>
-    </footer>
   </div>
 
   <script src="../js/api.js"></script>

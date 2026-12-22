@@ -25,6 +25,9 @@ themeToggle?.addEventListener('click', () => {
   localStorage.setItem('safe-online-theme', nextTheme);
   applyLoginTheme(nextTheme);
 });
+window.addEventListener('storage', (event) => {
+  if (event.key === 'safe-online-theme') applyLoginTheme(event.newValue === 'dark' ? 'dark' : 'light');
+});
 
 // Restore only the email address when the user previously selected "Remember me".
 // Never store the user's password in browser storage.
@@ -110,7 +113,8 @@ loginForm.addEventListener('submit', async (event) => {
       teacher: '../teacher-dashboard.html',
       admin: '../admin-dashboard.html'
     };
-    const destination = destinations[result.user.role];
+    const role = String(result.user?.role || '').trim().toLowerCase();
+    const destination = destinations[role];
     if (!destination) throw new Error('This account has an unsupported role. Contact your administrator.');
     const requestedNext = new URLSearchParams(window.location.search).get('next');
     let safeNext = destination;
