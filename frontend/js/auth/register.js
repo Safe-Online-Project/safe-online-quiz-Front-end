@@ -6,6 +6,27 @@ const passwordInput = document.getElementById('registerPassword');
 const confirmPasswordInput = document.getElementById('confirmPassword');
 const submitButton = document.getElementById('createAccountSubmit');
 const feedback = document.getElementById('registerFeedback');
+const registerThemeToggle = document.getElementById('registerThemeToggle');
+const registerThemeToggleIcon = document.getElementById('registerThemeToggleIcon');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function applyRegisterTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isDark = theme === 'dark';
+  registerThemeToggle?.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+  if (registerThemeToggleIcon) registerThemeToggleIcon.textContent = isDark ? '☀' : '☾';
+  themeMeta?.setAttribute('content', isDark ? '#0d1513' : '#f5f8f6');
+}
+
+applyRegisterTheme(document.documentElement.dataset.theme || 'dark');
+registerThemeToggle?.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('safe-online-theme', nextTheme);
+  applyRegisterTheme(nextTheme);
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === 'safe-online-theme') applyRegisterTheme(event.newValue === 'dark' ? 'dark' : 'light');
+});
 
 // Keep the footer year current.
 document.getElementById('registerYear').textContent = new Date().getFullYear();
