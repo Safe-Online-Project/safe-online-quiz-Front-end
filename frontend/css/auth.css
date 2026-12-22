@@ -17,9 +17,10 @@
 
 * { box-sizing: border-box; }
 
-html { min-width: 320px; min-height: 100%; }
+html { width: 100%; min-width: 320px; min-height: 100%; }
 
 body {
+  width: 100%;
   margin: 0;
   min-height: 100vh;
   color: var(--ink);
@@ -36,15 +37,15 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .page-shell {
+  width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 26px max(24px, 5vw) 20px;
+  padding: 26px clamp(24px, 4vw, 64px) 20px;
 }
 
 .site-header {
   width: 100%;
-  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -64,8 +65,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .brand-logo {
-  width: 29px;
-  height: 29px;
+  width: 42px;
+  height: 42px;
   object-fit: contain;
 }
 
@@ -73,15 +74,25 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #64748b;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #dce5df;
+  border-radius: 999px;
+  background: #fff;
+  color: #53665d;
   text-decoration: none;
   font-size: 13px;
-  font-weight: 500;
-  transition: color .2s ease;
+  font-weight: 600;
+  transition: transform .2s ease, color .2s ease, background .2s ease;
 }
 
-.back-link:hover { color: var(--green-800); }
+.back-link:hover { transform: translateY(-1px); color: var(--green-800); background: #edf8f2; }
 .back-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.header-actions { display: flex; align-items: center; gap: 18px; }
+.theme-toggle { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #dce5df; border-radius: 50%; background: #fff; color: #53665d; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+.theme-toggle:hover { transform: translateY(-2px); background: #edf8f2; }
+.theme-toggle span { font-size: 16px; line-height: 1; }
 
 .main-content {
   flex: 1;
@@ -104,17 +115,17 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .card-brand-mark {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
-  border-radius: 16px;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
   background: #e8f7ef;
   overflow: hidden;
 }
 
 .card-brand-mark img {
-  width: 37px;
-  height: 37px;
+  width: 54px;
+  height: 54px;
   object-fit: contain;
 }
 
@@ -345,6 +356,44 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .footer-dot { color: #a4adba; }
 
+/* Dark theme */
+html[data-theme="dark"] body {
+  color: #edf7f2;
+  background: radial-gradient(ellipse at 50% 0, rgba(52, 211, 153, .09) 0, #101917 48%, #0d1513 100%);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .brand { color: #edf7f2; }
+html[data-theme="dark"] .back-link { border-color: #294038; background: #17251f; color: #9eb0a7; }
+html[data-theme="dark"] .back-link:hover { color: #65d8ac; background: #224236; }
+html[data-theme="dark"] .theme-toggle { border-color: #294038; background: #17251f; color: #d8f6e7; }
+html[data-theme="dark"] .theme-toggle:hover { background: #224236; }
+html[data-theme="dark"] .brand-logo,
+html[data-theme="dark"] .card-brand-mark img {
+  filter: brightness(1.18) saturate(1.25) drop-shadow(0 0 5px rgba(52, 211, 153, .28));
+}
+html[data-theme="dark"] .login-card { border-color: #294038; background: #111a18; box-shadow: 0 24px 70px rgba(0, 0, 0, .34); }
+html[data-theme="dark"] .card-brand-mark { background: #173f32; }
+html[data-theme="dark"] .login-card h1 { color: #edf7f2; }
+html[data-theme="dark"] .intro-text,
+html[data-theme="dark"] .remember-option,
+html[data-theme="dark"] .register-text,
+html[data-theme="dark"] .security-note,
+html[data-theme="dark"] .site-footer { color: #9eb0a7; }
+html[data-theme="dark"] .form-group label,
+html[data-theme="dark"] .modal label { color: #dfeae5; }
+html[data-theme="dark"] .input-wrap input,
+html[data-theme="dark"] .modal input { border-color: #35473f; background: #0d1513; color: #edf7f2; }
+html[data-theme="dark"] .input-wrap input::placeholder { color: #74877e; }
+html[data-theme="dark"] .field-icon,
+html[data-theme="dark"] .password-toggle { color: #91a69b; stroke: #91a69b; }
+html[data-theme="dark"] .password-toggle:hover { color: #65d8ac; background: #173329; }
+html[data-theme="dark"] .custom-checkbox { border-color: #465b52; background: #0d1513; }
+html[data-theme="dark"] .card-divider { background: #294038; }
+html[data-theme="dark"] .text-link { color: #65d8ac; }
+html[data-theme="dark"] .sign-in-button { border-color: #34d399; background: #15946e; }
+html[data-theme="dark"] .sign-in-button:hover { background: #1aae83; }
+html[data-theme="dark"] .security-note svg { fill: #65d8ac; }
+
 .modal {
   width: min(92vw, 390px);
   padding: 28px;
@@ -373,12 +422,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .page-shell { min-height: 100svh; padding: 18px 18px 16px; }
   .site-header { min-height: 36px; }
   .brand { gap: 7px; font-size: 14px; }
-  .brand-logo { width: 27px; height: 27px; }
+  .brand-logo { width: 36px; height: 36px; }
   .back-link { gap: 4px; font-size: 11px; }
   .back-link svg { width: 14px; height: 14px; }
   .main-content { padding: 34px 0 38px; }
   .login-card { padding: 27px 21px 24px; border-radius: 15px; }
-  .card-brand-mark { width: 46px; height: 46px; }
+  .card-brand-mark { width: 60px; height: 60px; }
+  .card-brand-mark img { width: 48px; height: 48px; }
   .login-card h1 { font-size: 24px; }
   .intro-text { margin: 8px 0 22px; font-size: 12px; }
   .desktop-break { display: none; }

@@ -6,6 +6,26 @@ const togglePassword = document.getElementById('togglePassword');
 const signInButton = document.getElementById('signInButton');
 const formFeedback = document.getElementById('formFeedback');
 
+// Keep login theme in sync with the landing page.
+const themeToggle = document.getElementById('themeToggle');
+const themeToggleIcon = document.getElementById('themeToggleIcon');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function applyLoginTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isDark = theme === 'dark';
+  if (themeToggle) themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+  if (themeToggleIcon) themeToggleIcon.textContent = isDark ? '☀' : '☾';
+  if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0d1513' : '#f5f8f6');
+}
+
+applyLoginTheme(document.documentElement.dataset.theme || 'dark');
+themeToggle?.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('safe-online-theme', nextTheme);
+  applyLoginTheme(nextTheme);
+});
+
 // Restore only the email address when the user previously selected "Remember me".
 // Never store the user's password in browser storage.
 const rememberedEmail = localStorage.getItem('safeQuizRememberedEmail');
