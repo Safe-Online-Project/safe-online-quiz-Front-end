@@ -3,6 +3,27 @@ const recoveryEmailInput = document.getElementById('recoveryEmail');
 const recoveryEmailError = document.getElementById('recoveryEmailError');
 const sendResetLinkButton = document.getElementById('sendResetLink');
 const forgotFeedback = document.getElementById('forgotFeedback');
+const forgotThemeToggle = document.getElementById('forgotThemeToggle');
+const forgotThemeToggleIcon = document.getElementById('forgotThemeToggleIcon');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function applyForgotTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isDark = theme === 'dark';
+  forgotThemeToggle?.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+  if (forgotThemeToggleIcon) forgotThemeToggleIcon.textContent = isDark ? '☀' : '☾';
+  themeMeta?.setAttribute('content', isDark ? '#0d1513' : '#f5f8f6');
+}
+
+applyForgotTheme(document.documentElement.dataset.theme || 'dark');
+forgotThemeToggle?.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('safe-online-theme', nextTheme);
+  applyForgotTheme(nextTheme);
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === 'safe-online-theme') applyForgotTheme(event.newValue === 'dark' ? 'dark' : 'light');
+});
 
 // Show the current year and carry over an email entered on the sign-in page.
 document.getElementById('forgotYear').textContent = new Date().getFullYear();
@@ -47,6 +68,8 @@ forgotPasswordForm.addEventListener('submit', async (event) => {
   sendResetLinkButton.classList.add('is-loading');
   try {
     await window.SafeQuizApi.post('/api/auth/forgot-password', { email });
+    sendResetLinkButton.disabled = false;
+    sendResetLinkButton.classList.remove('is-loading');
     forgotFeedback.textContent = 'If an active account uses that email, a password reset link will be sent.';
     forgotFeedback.classList.add('success');
   } catch (error) {
