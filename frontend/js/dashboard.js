@@ -54,7 +54,8 @@
         ['analytics', 'Reports & Analytics', 'bi-bar-chart-line'],
         ['activity', 'Activity Logs', 'bi-list-check'],
         ['notifications', 'Notifications', 'bi-bell'],
-        ['settings', 'System Settings', 'bi-gear']
+        ['settings', 'System Settings', 'bi-gear'],
+        ['profile', 'My Profile', 'bi-person']
       ]
     }
   };
@@ -1127,17 +1128,23 @@
 
   function renderNotificationMenu() {
     const target = document.querySelector('#notificationMenu');
-    const dot = document.querySelector('.notification-dot');
+    const badge = document.querySelector('#notificationBadge');
     const notifications = state.notifications.slice(0, 4);
-    dot.hidden = !notifications.some((item) => !item.read);
-    target.innerHTML = `<h3>Notifications</h3><p>${notifications.length ? `${notifications.length} recent updates` : 'You are all caught up.'}</p>${notifications.map((item) => `<div class="activity-item"><span class="activity-icon"><i class="bi bi-bell"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div></div>`).join('') || '<div class="empty-state"><i class="bi bi-bell-slash"></i><strong>No notifications</strong></div>'}<button class="btn-linkish" type="button" data-page="notifications">View all notifications</button>`;
+    const unreadCount = notifications.filter((item) => !item.read).length;
+    badge.hidden = unreadCount === 0;
+    badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+    const unreadText = unreadCount ? `${unreadCount} unread · ${notifications.length} recent updates` : `${notifications.length} recent updates`;
+    target.innerHTML = `<div class="notification-menu-heading"><div><h3>Notifications</h3><p>${unreadText}</p></div><button class="notification-read-button" type="button" data-action="mark-notifications-read" ${unreadCount ? '' : 'disabled'}>Mark all read</button></div>${notifications.map((item) => `<div class="activity-item${item.read ? '' : ' unread'}"><span class="activity-icon"><i class="bi ${item.read ? 'bi-bell' : 'bi-bell-fill'}"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div></div>`).join('') || '<div class="empty-state"><i class="bi bi-bell-slash"></i><strong>No notifications</strong></div>'}<button class="btn-linkish" type="button" data-page="notifications">View all notifications</button>`;
     translateTree(target);
   }
 
   function findGlobalMatches(query) {
     const matches = [];
     state.quizzes.filter((item) => `${item.title} ${item.subject} ${item.teacher}`.toLowerCase().includes(query)).slice(0, 3).forEach((item) => matches.push({ type: 'quiz', page: 'quizzes', icon: 'bi-journal-check', title: item.title, subtitle: `${item.subject} · Quiz` }));
-    state.users.filter((item) => `${item.name} ${item.email} ${item.role}`.toLowerCase().includes(query)).slice(0, 3).forEach((item) => matches.push({ type: 'user', page: role === 'admin' ? 'users' : 'students', icon: 'bi-person', title: item.name, subtitle: `${item.role} · User` }));
+    state.users.filter((item) => `${item.name} ${item.email} ${item.role}`.toLowerCase().includes(query)).slice(0, 5).forEach((item) => {
+      const targetPage = role === 'admin' && item.role === 'Teacher' ? 'teachers' : role === 'admin' && item.role === 'Student' ? 'students' : role === 'admin' ? 'users' : 'students';
+      matches.push({ type: 'user', page: targetPage, icon: item.role === 'Teacher' ? 'bi-person-video3' : item.role === 'Student' ? 'bi-mortarboard' : 'bi-person', title: item.name, subtitle: `${item.role} · ${item.role === 'Teacher' ? 'Teacher' : item.role === 'Student' ? 'Student' : 'User'}` });
+    });
     state.classes.filter((item) => `${item.name} ${item.subject} ${item.teacher}`.toLowerCase().includes(query)).slice(0, 2).forEach((item) => matches.push({ type: 'class', page: 'classes', icon: 'bi-easel', title: item.name, subtitle: `${item.subject} · Class` }));
     state.results.filter((item) => `${item.title} ${item.subject}`.toLowerCase().includes(query)).slice(0, 2).forEach((item) => matches.push({ type: 'result', page: role === 'student' ? 'history' : role === 'teacher' ? 'submissions' : 'analytics', icon: 'bi-bar-chart', title: item.title, subtitle: `${item.score}% · Result` }));
     return matches.slice(0, 7);
@@ -2853,10 +2860,12 @@
     document.documentElement.dataset.theme = force ? 'dark' : 'light';
     localStorage.setItem('safe-online-theme', force ? 'dark' : 'light');
     localStorage.setItem('safeQuizDemoDark', String(Boolean(force)));
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', force ? '#0f172a' : '#f5f8f6');
     const button = document.querySelector('#themeToggle');
     button.innerHTML = `<i class="bi ${force ? 'bi-sun' : 'bi-moon'}"></i>`;
     setLocalizedAttribute(button, 'aria-label', force ? 'Switch to light mode' : 'Switch to dark mode');
-    if (page === 'overview' || page === 'results' || page === 'reports') render();
+    render();
   }
 
   document.querySelector('#sidebarToggle').addEventListener('click', () => {
@@ -2913,13 +2922,15 @@
     const menu = document.querySelector('#notificationMenu');
     menu.hidden = !menu.hidden;
     document.querySelector('#notificationButton').setAttribute('aria-expanded', String(!menu.hidden));
-    if (!menu.hidden) {
+  });
+  document.querySelector('#notificationMenu').addEventListener('click', (event) => {
+    const markRead = event.target.closest('[data-action="mark-notifications-read"]');
+    if (markRead) {
       state.notifications.forEach((item) => { item.read = true; });
       persist();
       renderNotificationMenu();
+      return;
     }
-  });
-  document.querySelector('#notificationMenu').addEventListener('click', (event) => {
     const button = event.target.closest('[data-page]');
     if (button) setPage(button.dataset.page);
   });
