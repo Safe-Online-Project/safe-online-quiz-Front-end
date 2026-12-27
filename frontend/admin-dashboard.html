@@ -14,10 +14,11 @@
   <link rel="stylesheet" href="css/dashboard.css" />
 </head>
 <body data-dashboard-role="admin">
+  <a class="skip-link" href="#pageContent">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Dashboard navigation">
       <a class="sidebar-brand" href="index.html">
-        <img src="assets/safe-online-quiz-logo.png" alt="" />
+        <img src="assets/Logo.png" alt="" />
         <span><strong>SafeQuiz</strong><small>Learning platform</small></span>
       </a>
       <div class="workspace-label">WORKSPACE</div>
@@ -42,7 +43,7 @@
           <div class="global-search-wrap">
             <label class="global-search" for="globalSearch">
               <i class="bi bi-search"></i>
-              <input id="globalSearch" type="search" placeholder="Search quizzes, people..." aria-label="Search dashboard" autocomplete="off" />
+              <input id="globalSearch" type="search" placeholder="Search quizzes, students, teachers..." aria-label="Search dashboard" autocomplete="off" />
             </label>
             <div class="global-search-results" id="globalSearchResults" hidden></div>
           </div>
@@ -53,7 +54,7 @@
               <option value="km">ខ្មែរ</option>
             </select>
           </label>
-          <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><i class="bi bi-bell"></i><span class="notification-dot"></span></button>
+          <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><i class="bi bi-bell"></i><span class="notification-dot" id="notificationBadge" hidden>0</span></button>
           <button class="icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode"><i class="bi bi-moon"></i></button>
           <div class="topbar-divider"></div>
           <button class="profile-button" id="profileMenuButton" type="button" aria-expanded="false">
@@ -63,7 +64,8 @@
           </button>
           <div class="notification-menu" id="notificationMenu" hidden></div>
           <div class="profile-menu" id="profileMenu" hidden>
-            <button type="button" data-page="settings"><i class="bi bi-gear"></i>Settings</button>
+            <button type="button" data-page="profile"><i class="bi bi-person"></i>My profile</button>
+            <button type="button" data-page="settings"><i class="bi bi-gear"></i>Account settings</button>
             <button type="button" id="menuLogout"><i class="bi bi-box-arrow-left"></i>Sign out</button>
           </div>
         </div>

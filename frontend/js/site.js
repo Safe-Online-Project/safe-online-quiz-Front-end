@@ -9,12 +9,40 @@ menuToggle.addEventListener('click', () => {
   menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
 });
 
-mainNav.querySelectorAll('a').forEach((link) => {
-  link.addEventListener('click', () => {
+mainNav.querySelectorAll('[data-nav-target]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const target = document.getElementById(button.dataset.navTarget);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     mainNav.classList.remove('is-open');
     menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.setAttribute('aria-label', 'Open navigation');
   });
+});
+
+// Theme switcher
+const themeToggle = document.querySelector('#themeToggle');
+const themeToggleIcon = themeToggle?.querySelector('.theme-toggle-icon');
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isDark = theme === 'dark';
+  if (themeToggle) {
+    themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeToggle.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+  }
+  if (themeToggleIcon) themeToggleIcon.textContent = isDark ? '☀' : '☾';
+  if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0d1513' : '#f5f8f6');
+}
+
+applyTheme(document.documentElement.dataset.theme || 'dark');
+themeToggle?.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('safe-online-theme', nextTheme);
+  applyTheme(nextTheme);
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === 'safe-online-theme') applyTheme(event.newValue === 'dark' ? 'dark' : 'light');
 });
 
 // FAQ accordion: keep one answer open at a time.

@@ -17,11 +17,19 @@
 
 * { box-sizing: border-box; }
 
-html { min-width: 320px; min-height: 100%; }
+html {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+}
 
 body {
+  width: 100%;
   margin: 0;
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   color: var(--ink);
   background: radial-gradient(ellipse at 50% 0, #eaf5ee 0, #f6f9f7 42%, #f8fafc 100%);
   font-family: "Inter", "Noto Sans Khmer", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -36,20 +44,23 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .page-shell {
-  min-height: 100vh;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 26px max(24px, 5vw) 20px;
+  padding: 26px clamp(24px, 4vw, 64px) 20px;
 }
 
 .site-header {
   width: 100%;
-  max-width: 1440px;
   margin: 0 auto;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  min-height: 42px;
+  min-height: 72px;
 }
 
 .brand {
@@ -58,14 +69,14 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   gap: 10px;
   color: #263244;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .brand-logo {
-  width: 29px;
-  height: 29px;
+  width: 43px;
+  height: 43px;
   object-fit: contain;
 }
 
@@ -73,18 +84,29 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #64748b;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #dce5df;
+  border-radius: 999px;
+  background: #fff;
+  color: #53665d;
   text-decoration: none;
   font-size: 13px;
-  font-weight: 500;
-  transition: color .2s ease;
+  font-weight: 600;
+  transition: transform .2s ease, color .2s ease, background .2s ease;
 }
 
-.back-link:hover { color: var(--green-800); }
+.back-link:hover { transform: translateY(-1px); color: var(--green-800); background: #edf8f2; }
 .back-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.header-actions { display: flex; align-items: center; gap: 6px; }
+.theme-toggle { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #dce5df; border-radius: 50%; background: #fff; color: #53665d; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+.theme-toggle:hover { transform: translateY(-2px); background: #edf8f2; }
+.theme-toggle span { font-size: 16px; line-height: 1; }
 
 .main-content {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +114,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .login-card {
-  width: min(100%, 464px);
+  width: min(100%, 540px);
   padding: 36px 36px 32px;
   border: 1px solid #e1e9e4;
   border-radius: 20px;
@@ -103,19 +125,55 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 
 .card-brand-mark {
   display: grid;
+  width: 43px;
+  height: 43px;
+  margin: 0 auto 14px;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
-  border-radius: 16px;
-  background: #e8f7ef;
-  overflow: hidden;
 }
 
 .card-brand-mark img {
-  width: 37px;
-  height: 37px;
+  width: 43px;
+  height: 43px;
   object-fit: contain;
+}
+
+@media (max-height: 760px) {
+  .page-shell { padding-top: 14px; padding-bottom: 12px; }
+  .main-content,
+  .forgot-main { padding-top: 8px; padding-bottom: 8px; }
+  .login-card,
+  .forgot-card { padding-top: 22px; padding-bottom: 20px; }
+  .intro-text { margin: 6px 0 16px; }
+  .form-group { margin-bottom: 10px; }
+  .form-options { margin: 2px 0 14px; }
+  .card-divider { margin: 14px 0 12px; }
+  .security-note { margin-top: 8px; }
+  .forgot-description { margin: 6px auto 16px; }
+  .forgot-divider { margin: 16px 0 10px; }
+}
+
+@media (max-height: 620px) {
+  .page-shell { padding-top: 8px; padding-bottom: 8px; }
+  .brand-logo { width: 30px; height: 30px; }
+  .site-header { min-height: 50px; }
+  .main-content,
+  .forgot-main { padding-top: 4px; padding-bottom: 4px; }
+  .login-card,
+  .forgot-card { padding: 14px 28px 12px; }
+  .login-card h1,
+  .forgot-card h1 { font-size: 23px; }
+  .intro-text { margin: 4px 0 10px; }
+  .form-group { margin-bottom: 6px; }
+  .input-wrap input,
+  .forgot-field input { height: 43px; }
+  .form-options { margin: 0 0 10px; }
+  .sign-in-button,
+  .forgot-submit { min-height: 43px; }
+  .card-divider { margin: 10px 0 8px; }
+  .security-note { display: none; }
+  .forgot-description { margin: 4px auto 10px; }
+  .forgot-divider { margin: 10px 0 8px; }
+  .site-footer { min-height: 16px; }
 }
 
 .login-card h1 {
@@ -216,11 +274,16 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .field-error:empty { display: none; }
 
 .form-options {
-  display: flex;
+  display: grid;
+  grid-template-columns: 55% 45%;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin: 3px 0 21px;
+}
+
+.form-options #forgotPasswordButton {
+  width: 100%;
+  text-align: right;
+  justify-self: end;
 }
 
 .remember-option {
@@ -320,6 +383,22 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .card-divider { height: 1px; margin: 20px 0 16px; background: #e8edf1; }
 .register-text { margin: 0; color: #778294; font-size: 11.5px; line-height: 1.6; }
 .register-text .text-link { font-size: inherit; }
+.create-account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px solid #b7ded0;
+  border-radius: 8px;
+  background: #edf8f3;
+  color: var(--green-800);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.create-account-button:hover { background: #dff3ea; }
 
 .security-note {
   display: flex;
@@ -344,6 +423,78 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   text-align: center;
 }
 .footer-dot { color: #a4adba; }
+
+/* Dark theme */
+html[data-theme="dark"] body {
+  color: #edf7f2;
+  background: radial-gradient(ellipse at 50% 0, rgba(52, 211, 153, .09) 0, #101917 48%, #0d1513 100%);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .brand { color: #edf7f2; }
+html[data-theme="dark"] .back-link { border-color: #294038; background: #17251f; color: #9eb0a7; }
+html[data-theme="dark"] .back-link:hover { color: #65d8ac; background: #224236; }
+html[data-theme="dark"] .theme-toggle { border-color: #294038; background: #17251f; color: #d8f6e7; }
+html[data-theme="dark"] .theme-toggle:hover { background: #224236; }
+html[data-theme="dark"] .brand-logo,
+html[data-theme="dark"] .card-brand-mark img {
+  filter: brightness(1.18) saturate(1.25) drop-shadow(0 0 5px rgba(52, 211, 153, .28));
+}
+html[data-theme="dark"] .login-card { border-color: #294038; background: #111a18; box-shadow: 0 24px 70px rgba(0, 0, 0, .34); }
+html[data-theme="dark"] .login-card h1 { color: #edf7f2; }
+html[data-theme="dark"] .intro-text,
+html[data-theme="dark"] .remember-option,
+html[data-theme="dark"] .register-text,
+html[data-theme="dark"] .security-note,
+html[data-theme="dark"] .site-footer { color: #9eb0a7; }
+html[data-theme="dark"] .form-group label,
+html[data-theme="dark"] .modal label { color: #dfeae5; }
+html[data-theme="dark"] .input-wrap input,
+html[data-theme="dark"] .modal input { border-color: #35473f; background: #0d1513; color: #edf7f2; }
+html[data-theme="dark"] .input-wrap input { border: 1px solid #52675f; background: #1a2522; color: #ffffff; }
+html[data-theme="dark"] .input-wrap input::placeholder { color: #aebbb6; opacity: 1; }
+html[data-theme="dark"] .input-wrap input:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, .18);
+  background: #202e2a;
+}
+html[data-theme="dark"] .field-icon,
+html[data-theme="dark"] .password-toggle { color: #91a69b; stroke: #91a69b; }
+html[data-theme="dark"] .password-toggle:hover { color: #65d8ac; background: #173329; }
+html[data-theme="dark"] .custom-checkbox { border-color: #465b52; background: #0d1513; }
+html[data-theme="dark"] .card-divider { background: #294038; }
+html[data-theme="dark"] .text-link { color: #65d8ac; }
+html[data-theme="dark"] .sign-in-button { border-color: #34d399; background: #15946e; }
+html[data-theme="dark"] .sign-in-button:hover { background: #1aae83; }
+html[data-theme="dark"] .create-account-button {
+  border-color: #294038;
+  background: #173329;
+  color: #65d8ac;
+}
+html[data-theme="dark"] .create-account-button:hover { background: #224236; }
+html[data-theme="dark"] .security-note svg { fill: #65d8ac; }
+html[data-theme="dark"] .forgot-card {
+  border-color: #294038;
+  background: #111a18;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .34);
+}
+html[data-theme="dark"] .forgot-card h1 { color: #edf7f2; }
+html[data-theme="dark"] .forgot-description,
+html[data-theme="dark"] .forgot-field label,
+html[data-theme="dark"] .back-to-signin { color: #9eb0a7; }
+html[data-theme="dark"] .forgot-field label { color: #dfeae5; }
+html[data-theme="dark"] .forgot-field input {
+  border: 1px solid #52675f;
+  background: #1a2522;
+  color: #ffffff;
+}
+html[data-theme="dark"] .forgot-field input::placeholder { color: #aebbb6; opacity: 1; }
+html[data-theme="dark"] .forgot-field input:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, .18);
+  background: #202e2a;
+}
+html[data-theme="dark"] .forgot-divider { background: #294038; }
+html[data-theme="dark"] .back-to-signin { color: #65d8ac; }
 
 .modal {
   width: min(92vw, 390px);
@@ -370,15 +521,16 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 @media (max-width: 600px) {
-  .page-shell { min-height: 100svh; padding: 18px 18px 16px; }
-  .site-header { min-height: 36px; }
-  .brand { gap: 7px; font-size: 14px; }
-  .brand-logo { width: 27px; height: 27px; }
+  .page-shell { height: 100dvh; min-height: 0; padding: 18px 18px 16px; }
+  .site-header { min-height: 58px; }
+  .brand { gap: 7px; font-size: 16px; }
+  .brand-logo { width: 35px; height: 35px; }
   .back-link { gap: 4px; font-size: 11px; }
   .back-link svg { width: 14px; height: 14px; }
-  .main-content { padding: 34px 0 38px; }
+  .main-content { padding: 8px 0; }
   .login-card { padding: 27px 21px 24px; border-radius: 15px; }
-  .card-brand-mark { width: 46px; height: 46px; }
+  .card-brand-mark,
+  .card-brand-mark img { width: 38px; height: 38px; }
   .login-card h1 { font-size: 24px; }
   .intro-text { margin: 8px 0 22px; font-size: 12px; }
   .desktop-break { display: none; }
@@ -401,14 +553,27 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 
 /* Registration page */
 .account-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #b7ded0;
+  border-radius: 999px;
+  background: #edf8f3;
   color: var(--green-800);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
-  transition: color .2s ease;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
 }
 .account-link span { font-weight: 700; }
-.account-link:hover { color: var(--green-600); text-decoration: underline; text-underline-offset: 3px; }
+.account-link:hover { background: #dff3ea; color: var(--green-600); transform: translateY(-1px); }
+.register-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .register-main { padding-top: 42px; padding-bottom: 46px; }
 .register-card {
@@ -476,6 +641,47 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .register-feedback:not(:empty) { margin-top: 11px; }
 .field-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.45; }
 
+html[data-theme="dark"] .register-card {
+  border-color: #294038;
+  background: #111a18;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .34);
+}
+html[data-theme="dark"] .register-heading h1 { color: #edf7f2; }
+html[data-theme="dark"] .register-heading p,
+html[data-theme="dark"] .field-hint { color: #9eb0a7; }
+html[data-theme="dark"] .register-field label { color: #dfeae5; }
+html[data-theme="dark"] .register-field .input-wrap input {
+  border: 1px solid #52675f;
+  background: #1a2522;
+  color: #ffffff;
+}
+html[data-theme="dark"] .register-field .input-wrap input::placeholder { color: #aebbb6; opacity: 1; }
+html[data-theme="dark"] .register-field .input-wrap input:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, .18);
+  background: #202e2a;
+}
+html[data-theme="dark"] .register-heading p,
+html[data-theme="dark"] .field-hint {
+  color: #b8c7c0;
+}
+html[data-theme="dark"] .register-card {
+  border-color: #40554d;
+  background: #151f1d;
+}
+html[data-theme="dark"] .register-field .password-toggle,
+html[data-theme="dark"] .register-field .field-icon {
+  color: #c8d5cf;
+  stroke: #c8d5cf;
+}
+html[data-theme="dark"] .register-field .field-error { color: #f87171; }
+html[data-theme="dark"] .account-link {
+  border-color: #294038;
+  background: #173329;
+  color: #65d8ac;
+}
+html[data-theme="dark"] .account-link:hover { background: #224236; color: #65d8ac; }
+
 @media (max-width: 600px) {
   .register-page { padding-top: 18px; }
   .account-link { font-size: 11px; }
@@ -497,32 +703,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 /* Forgot password page */
 .forgot-main { padding-top: 34px; padding-bottom: 42px; }
 .forgot-card {
-  width: min(100%, 464px);
+  width: min(100%, 540px);
   padding: 36px 36px 32px;
   border: 1px solid #e1e9e4;
   border-radius: 20px;
   background: var(--white);
   box-shadow: var(--shadow);
   text-align: center;
-}
-.forgot-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 10px;
-  border-radius: 50%;
-  background: #d1fae5;
-  color: var(--green-800);
-}
-.forgot-icon svg {
-  width: 23px;
-  height: 23px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .forgot-card h1 {
   margin: 0;
@@ -593,7 +780,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .forgot-feedback:not(:empty) { margin-top: 10px; }
 
 @media (max-width: 600px) {
-  .forgot-main { padding: 34px 0 38px; }
+  .forgot-main { padding: 8px 0; }
   .forgot-card { padding: 27px 21px 24px; border-radius: 15px; }
   .forgot-card h1 { font-size: 24px; }
   .forgot-description { margin: 8px auto 22px; font-size: 12px; }
