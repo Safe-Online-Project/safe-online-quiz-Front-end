@@ -1131,8 +1131,10 @@
     const badge = document.querySelector('#notificationBadge');
     const notifications = state.notifications.slice(0, 4);
     const unreadCount = notifications.filter((item) => !item.read).length;
-    badge.hidden = unreadCount === 0;
-    badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+    if (badge) {
+      badge.hidden = unreadCount === 0;
+      badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+    }
     const unreadText = unreadCount ? `${unreadCount} unread · ${notifications.length} recent updates` : `${notifications.length} recent updates`;
     target.innerHTML = `<div class="notification-menu-heading"><div><h3>Notifications</h3><p>${unreadText}</p></div><button class="notification-read-button" type="button" data-action="mark-notifications-read" ${unreadCount ? '' : 'disabled'}>Mark all read</button></div>${notifications.map((item) => `<div class="activity-item${item.read ? '' : ' unread'}"><span class="activity-icon"><i class="bi ${item.read ? 'bi-bell' : 'bi-bell-fill'}"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div></div>`).join('') || '<div class="empty-state"><i class="bi bi-bell-slash"></i><strong>No notifications</strong></div>'}<button class="btn-linkish" type="button" data-page="notifications">View all notifications</button>`;
     translateTree(target);
