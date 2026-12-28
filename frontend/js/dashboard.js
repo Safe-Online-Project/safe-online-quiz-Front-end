@@ -57,6 +57,18 @@
         ['settings', 'System Settings', 'bi-gear'],
         ['profile', 'My Profile', 'bi-person']
       ]
+    },
+    platform_admin: {
+      name: 'Platform Administrator',
+      accountId: '',
+      title: 'Platform Administrator',
+      initials: 'PA',
+      subtitle: 'Manage schools and their administrator accounts.',
+      nav: [
+        ['schools', 'School Management', 'bi-buildings'],
+        ['profile', 'My Profile', 'bi-person'],
+        ['settings', 'Settings', 'bi-gear']
+      ]
     }
   };
 
@@ -157,8 +169,9 @@
   const requestedRole = document.body.dataset.dashboardRole;
   const role = roles[requestedRole] ? requestedRole : 'student';
   let authenticatedAccount = null;
+  let platformSchools = [];
   let currentLanguage = localStorage.getItem('safeQuizDemoLanguage') === 'km' ? 'km' : 'en';
-  let page = 'overview';
+  let page = role === 'platform_admin' ? 'schools' : 'overview';
   let searchTerm = '';
   let statusFilter = 'all';
   let currentPage = 1;
@@ -536,8 +549,11 @@
     'Manage accounts, roles, and class membership.': 'គ្រប់គ្រងគណនី តួនាទី និងសមាជិកភាពថ្នាក់។',
     'Class management': 'ការគ្រប់គ្រងថ្នាក់',
     'Organize classes, review enrollment, and generate student invitation codes.': 'រៀបចំថ្នាក់ ពិនិត្យការចុះឈ្មោះ និងបង្កើតលេខកូដអញ្ជើញសិស្ស។',
+    'Create classes, assign subjects and teachers, and manage student enrollment.': 'បង្កើតថ្នាក់ កំណត់មុខវិជ្ជា និងគ្រូ ហើយគ្រប់គ្រងការចុះឈ្មោះសិស្ស។',
     'Add class': 'បន្ថែមថ្នាក់',
     'Create class': 'បង្កើតថ្នាក់',
+    'SUBJECTS': 'មុខវិជ្ជា',
+    'TEACHERS': 'គ្រូ',
     'CLASS': 'ថ្នាក់',
     'TEACHER': 'គ្រូ',
     'INVITATION CODE': 'លេខកូដអញ្ជើញ',
@@ -549,6 +565,10 @@
     'Copy invitation code': 'ចម្លងលេខកូដអញ្ជើញ',
     'Edit class': 'កែសម្រួលថ្នាក់',
     'Delete class': 'លុបថ្នាក់',
+    'No subjects assigned': 'មិនទាន់មានមុខវិជ្ជាត្រូវបានកំណត់',
+    'Add subject and teacher': 'បន្ថែមមុខវិជ្ជា និងគ្រូ',
+    'Subject and teacher assigned to class.': 'បានកំណត់មុខវិជ្ជា និងគ្រូទៅថ្នាក់រួចរាល់។',
+    'Class created. You can now assign subjects and teachers.': 'បានបង្កើតថ្នាក់រួចរាល់។ ឥឡូវអ្នកអាចកំណត់មុខវិជ្ជា និងគ្រូបាន។',
     'Question bank': 'បណ្ណាល័យសំណួរ',
     'Build a quiz question by question, then review the complete set here.': 'បង្កើតកម្រងសំណួរម្តងមួយសំណួរ រួចពិនិត្យសំណុំសំណួរទាំងមូលនៅទីនេះ។',
     'Add questions': 'បន្ថែមសំណួរ',
@@ -919,6 +939,19 @@
     };
   }
 
+  function mapApiClass(item) {
+    return {
+      id: item.id,
+      name: item.name,
+      subject: item.subject || '',
+      subjects: Array.isArray(item.subjects) ? item.subjects : [],
+      teacher: item.teachers || '',
+      students: Number(item.student_count) || 0,
+      year: item.academicYear || item.academic_year || '',
+      status: item.status === 'active' || item.status === 'Active' ? 'Active' : 'Inactive'
+    };
+  }
+
   function displayQuizStatus(value) {
     return ({ draft: 'Draft', upcoming: 'Upcoming', available: 'Available', expired: 'Expired' })[value] || value;
   }
@@ -966,6 +999,24 @@
     return mapped;
   }
 
+  function totalQuestionPoints(questions) {
+    const totalCents = questions.reduce((total, question) =>
+      total + Math.round(Number(question.points || 1) * 100), 0);
+    return totalCents / 100;
+  }
+
+  function distributeTotalMarks(totalMarks, questionCount) {
+    if (!questionCount) return [];
+    const totalCents = Math.round(Number(totalMarks) * 100);
+    if (!Number.isSafeInteger(totalCents) || totalCents < questionCount) {
+      throw new Error('Total marks must provide at least 0.01 mark for each question.');
+    }
+    const baseCents = Math.floor(totalCents / questionCount);
+    const extraCents = totalCents % questionCount;
+    return Array.from({ length: questionCount }, (_, index) =>
+      (baseCents + (index < extraCents ? 1 : 0)) / 100);
+  }
+
   function mapApiQuiz(quiz) {
     const questions = Array.isArray(quiz.questions) ? quiz.questions.map(mapApiQuestion) : [];
     return {
@@ -977,7 +1028,7 @@
       className: quiz.class_name || '—',
       teacher: quiz.teacher_name || roles[role].name,
       duration: Number(quiz.duration_minutes) || 20,
-      marks: questions.reduce((total, question) => total + Number(question.points || 1), 0) || Number(quiz.question_count) || 0,
+      marks: totalQuestionPoints(questions) || Number(quiz.question_count) || 0,
       questionCount: Number(quiz.question_count) || questions.length,
       questions,
       start: inputDateTime(quiz.start_at),
@@ -1010,16 +1061,22 @@
     } else {
       data = { pairs: question.pairs || [] };
     }
-    return { type: types[type], prompt: question.text, points: Number(question.points) || points || 1, data };
+    return { type: types[type], prompt: question.text, points: points === undefined ? Number(question.points) || 1 : points, data };
   }
 
   function apiQuizPayload(quiz) {
     const apiStatus = ({ Draft: 'draft', Upcoming: 'upcoming', Available: 'available' })[quiz.status] || 'draft';
     const assignedClass = state.classes.find((item) => item.id === quiz.classId && item.status === 'Active');
     if (!assignedClass) throw new Error('Select one of your active classes before saving the quiz.');
+    const assignedSubject = assignedClass.subjects?.find((item) =>
+      item.subjectName.trim().toLocaleLowerCase() === quiz.subject.trim().toLocaleLowerCase()
+    );
+    if (!assignedSubject) throw new Error('Choose a subject assigned to you for this class.');
+    const questionPoints = distributeTotalMarks(quiz.marks, (quiz.questions || []).length);
     return {
       title: quiz.title,
       subject: quiz.subject,
+      classSubjectId: assignedSubject.id,
       description: quiz.description,
       durationMinutes: Number(quiz.duration),
       startAt: quiz.start ? new Date(quiz.start).toISOString() : null,
@@ -1029,7 +1086,7 @@
       maxAttempts: Number(quiz.maxAttempts),
       shuffleQuestions: Boolean(quiz.shuffleQuestions),
       classId: assignedClass.id,
-      questions: (quiz.questions || []).map((question) => apiQuestion(question, Number(quiz.marks) / Math.max(quiz.questions.length, 1)))
+      questions: (quiz.questions || []).map((question, index) => apiQuestion(question, questionPoints[index]))
     };
   }
 
@@ -1065,7 +1122,7 @@
 
   function updateDocumentTitle() {
     document.title = currentLanguage === 'km'
-      ? role === 'student' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : role === 'teacher' ? 'ផ្ទាំងគ្រប់គ្រងគ្រូ' : 'ផ្ទាំងគ្រប់គ្រងអ្នកគ្រប់គ្រង'
+      ? role === 'student' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : role === 'teacher' ? 'ផ្ទាំងគ្រប់គ្រងគ្រូ' : role === 'platform_admin' ? 'ផ្ទាំងគ្រប់គ្រងវេទិកា' : 'ផ្ទាំងគ្រប់គ្រងអ្នកគ្រប់គ្រង'
       : role === 'admin' ? 'Admin Dashboard | Safe Online Quiz' : `${roles[role].title} Dashboard | Safe Online Quiz`;
   }
 
@@ -1076,7 +1133,7 @@
   }
 
   function setPage(nextPage) {
-    page = roles[role].nav.some((item) => item[0] === nextPage) ? nextPage : 'overview';
+    page = roles[role].nav.some((item) => item[0] === nextPage) ? nextPage : roles[role].nav[0][0];
     currentPage = 1;
     searchTerm = '';
     statusFilter = 'all';
@@ -1113,6 +1170,7 @@
     else if (page === 'classmates') renderClassmates();
     else if (page === 'profile') renderProfile();
     else if (page === 'settings') renderSettings();
+    else if (page === 'schools' && role === 'platform_admin') renderPlatformSchools();
     else if (page === 'create-quiz') renderQuizForm();
     else if (['users', 'teachers', 'students'].includes(page)) renderUsers();
     else if (page === 'classes') renderClasses();
@@ -1145,7 +1203,7 @@
       const targetPage = role === 'admin' && item.role === 'Teacher' ? 'teachers' : role === 'admin' && item.role === 'Student' ? 'students' : role === 'admin' ? 'users' : 'students';
       matches.push({ type: 'user', page: targetPage, icon: item.role === 'Teacher' ? 'bi-person-video3' : item.role === 'Student' ? 'bi-mortarboard' : 'bi-person', title: item.name, subtitle: `${item.role} · ${item.role === 'Teacher' ? 'Teacher' : item.role === 'Student' ? 'Student' : 'User'}` });
     });
-    state.classes.filter((item) => `${item.name} ${item.subject} ${item.teacher}`.toLowerCase().includes(query)).slice(0, 2).forEach((item) => matches.push({ type: 'class', page: 'classes', icon: 'bi-easel', title: item.name, subtitle: `${item.subject} · Class` }));
+    state.classes.filter((item) => `${item.name} ${item.subject} ${item.teacher}`.toLowerCase().includes(query)).slice(0, 2).forEach((item) => matches.push({ type: 'class', page: 'classes', icon: 'bi-easel', title: item.name, subtitle: `${item.subject || 'No subjects assigned'} · Class` }));
     state.results.filter((item) => `${item.title} ${item.subject}`.toLowerCase().includes(query)).slice(0, 2).forEach((item) => matches.push({ type: 'result', page: role === 'student' ? 'history' : role === 'teacher' ? 'submissions' : 'analytics', icon: 'bi-bar-chart', title: item.title, subtitle: `${item.score}% · Result` }));
     return matches.slice(0, 7);
   }
@@ -1185,8 +1243,8 @@
   }
 
   function teacherStats() {
-    const quizzes = state.quizzes.filter((quiz) => quiz.teacher === roles.teacher.name);
-    const classes = state.classes.filter((item) => item.teacher === roles.teacher.name);
+    const quizzes = state.quizzes;
+    const classes = state.classes;
     const scores = state.results.map((result) => result.score);
     const average = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : 0;
     return [
@@ -1236,7 +1294,7 @@
   function upcomingActivity() {
     const list = state.quizzes.filter((quiz) => {
       const status = role === 'student' ? studentQuizStatus(quiz) : quiz.status;
-      return (role !== 'teacher' || quiz.teacher === roles.teacher.name) && (status === 'Upcoming' || status === 'Available');
+      return status === 'Upcoming' || status === 'Available';
     }).sort((a, b) => new Date(a.start) - new Date(b.start)).slice(0, 3);
     if (!list.length) {
       const emptyState = '<div class="empty-state"><i class="bi bi-calendar2-check"></i><strong>No upcoming quizzes</strong></div>';
@@ -1257,8 +1315,7 @@
       return `<article class="detail-card"><span>Class</span><strong>${esc(state.profile.className)}</strong></article><article class="detail-card"><span>Student ID</span><strong>${esc(state.profile.studentId)}</strong></article><article class="detail-card"><span>Best score</span><strong>${Math.max(0, ...state.results.map((result) => Number(result.score) || 0))}%</strong></article>`;
     }
     if (role === 'teacher') {
-      const quizzes = state.quizzes.filter((quiz) => quiz.teacher === roles.teacher.name);
-      return `<article class="detail-card"><span>Classes</span><strong>${state.classes.filter((item) => item.teacher === roles.teacher.name).length}</strong></article><article class="detail-card"><span>Questions in bank</span><strong>${quizzes.reduce((sum, quiz) => sum + (quiz.questionCount || quiz.questions.length), 0)}</strong></article><article class="detail-card"><span>Recorded submissions</span><strong>${state.results.length}</strong></article>`;
+      return `<article class="detail-card"><span>Classes</span><strong>${state.classes.length}</strong></article><article class="detail-card"><span>Questions in bank</span><strong>${state.quizzes.reduce((sum, quiz) => sum + (quiz.questionCount || quiz.questions.length), 0)}</strong></article><article class="detail-card"><span>Recorded submissions</span><strong>${state.results.length}</strong></article>`;
     }
     return `<article class="detail-card"><span>Active accounts</span><strong>${state.users.filter((user) => user.status === 'Active').length}</strong></article><article class="detail-card"><span>Registered classes</span><strong>${state.classes.length}</strong></article><article class="detail-card"><span>Recent quiz activity</span><strong>${state.quizzes.length} quizzes</strong></article>`;
   }
@@ -1312,7 +1369,7 @@
     const subject = document.querySelector('#subjectFilter')?.value || 'all';
     const status = document.querySelector('#statusFilter')?.value || 'all';
     const sort = document.querySelector('#dateSort')?.value || 'soon';
-    let list = state.quizzes.filter((quiz) => role !== 'teacher' || quiz.teacher === roles.teacher.name).map((quiz) => ({ ...quiz, displayStatus: studentQuizStatus(quiz) }))
+    let list = state.quizzes.map((quiz) => ({ ...quiz, displayStatus: studentQuizStatus(quiz) }))
       .filter((quiz) => `${quiz.title} ${quiz.subject} ${quiz.teacher} ${quiz.className}`.toLowerCase().includes(search))
       .filter((quiz) => subject === 'all' || quiz.subject === subject)
       .filter((quiz) => role !== 'student' || ['Available', 'Upcoming', 'In progress'].includes(quiz.displayStatus))
@@ -1452,20 +1509,19 @@
   }
 
   function renderClasses() {
-    const classes = role === 'teacher' ? state.classes.filter((item) => item.teacher === roles.teacher.name) : state.classes;
-    const rows = classes.map((item) => ({
+    const rows = state.classes.map((item) => ({
       search: `${item.id} ${item.name} ${item.subject} ${item.teacher} ${item.year}`,
       cells: [
         `<div class="table-title"><span class="mini-avatar"><i class="bi bi-easel"></i></span><span><strong>${esc(item.name)}</strong><small>${esc(item.id)}</small></span></div>`,
-        esc(item.subject),
-        esc(item.teacher),
+        esc(item.subject || 'No subjects assigned'),
+        esc(item.teacher || 'No teachers assigned'),
         String(item.students),
         esc(item.year),
         badge(item.status),
-        `<div class="row-actions"><button class="btn-secondary class-code-action" type="button" data-action="add-class-student" data-id="${esc(item.id)}"><i class="bi bi-person-plus"></i> Add student</button><button class="row-action" type="button" title="Invite multiple students by email" aria-label="Invite multiple students by email" data-action="invite-class-students" data-id="${esc(item.id)}"><i class="bi bi-envelope-plus"></i></button><button class="row-action" type="button" title="Edit class" aria-label="Edit class" data-action="edit-class" data-id="${esc(item.id)}"><i class="bi bi-pencil"></i></button><button class="row-action" type="button" title="Delete class" aria-label="Delete class" data-action="delete-class" data-id="${esc(item.id)}"><i class="bi bi-trash3"></i></button></div>`
+        `<div class="row-actions"><button class="row-action" type="button" title="Add subject and teacher" aria-label="Add a subject and teacher to ${esc(item.name)}" data-action="add-class-subject" data-id="${esc(item.id)}"><i class="bi bi-journal-plus"></i></button><button class="btn-secondary class-code-action" type="button" data-action="add-class-student" data-id="${esc(item.id)}"><i class="bi bi-person-plus"></i> Add student</button><button class="row-action" type="button" title="Invite multiple students by email" aria-label="Invite multiple students by email" data-action="invite-class-students" data-id="${esc(item.id)}"><i class="bi bi-envelope-plus"></i></button><button class="row-action" type="button" title="Edit class" aria-label="Edit class" data-action="edit-class" data-id="${esc(item.id)}"><i class="bi bi-pencil"></i></button><button class="row-action" type="button" title="Delete class" aria-label="Delete class" data-action="delete-class" data-id="${esc(item.id)}"><i class="bi bi-trash3"></i></button></div>`
       ]
     }));
-    tablePage(role === 'admin' ? 'Class management' : 'My classes', 'Create a class, add student details, and automatically email each student a secure join link.', ['CLASS', 'SUBJECT', 'TEACHER', 'STUDENTS', 'ACADEMIC YEAR', 'STATUS', 'ACTIONS'], rows, { actions: '<button class="btn-primary" type="button" data-action="add-class"><i class="bi bi-plus-lg"></i> Add class</button>' });
+    tablePage(role === 'admin' ? 'Class management' : 'My classes', 'Create classes, assign subjects and teachers, and manage student enrollment.', ['CLASS', 'SUBJECTS', 'TEACHERS', 'STUDENTS', 'ACADEMIC YEAR', 'STATUS', 'ACTIONS'], rows, { actions: '<button class="btn-primary" type="button" data-action="add-class"><i class="bi bi-plus-lg"></i> Add class</button>' });
   }
 
   function addStudentToClass(classId) {
@@ -1547,7 +1603,6 @@
   async function generateClassCode(id) {
     const item = state.classes.find((entry) => entry.id === id);
     if (!item) return toast('Class not found.', true);
-    if (role === 'teacher' && item.teacher !== roles.teacher.name) return toast('You can only generate codes for your own classes.', true);
     try {
       const { code } = await window.SafeQuizApi.post(`/api/classes/${encodeURIComponent(id)}/invitation-codes`, {});
       item.invitationCode = code;
@@ -1570,7 +1625,7 @@
   }
 
   function renderQuestionBank() {
-    const quizzes = role === 'teacher' ? state.quizzes.filter((quiz) => quiz.teacher === roles.teacher.name) : state.quizzes;
+    const quizzes = state.quizzes;
     if (questionBankQuizId !== 'all' && !quizzes.some((quiz) => quiz.id === questionBankQuizId)) questionBankQuizId = 'all';
     const selectedQuiz = quizzes.find((quiz) => quiz.id === questionBankQuizId);
     const visibleQuizzes = selectedQuiz ? [selectedQuiz] : quizzes;
@@ -1653,7 +1708,7 @@
 
   function openQuestionDialog(quiz, existing = null, index = -1) {
     let selectedType = questionTypeOf(existing);
-    const availableQuizzes = role === 'teacher' ? state.quizzes.filter((item) => item.teacher === roles.teacher.name) : state.quizzes;
+    const availableQuizzes = state.quizzes;
     if (!quiz && !availableQuizzes.length) return toast('Create a quiz before adding questions.', true);
     if (!quiz && questionBankQuizId !== 'all' && availableQuizzes.some((item) => item.id === questionBankQuizId)) {
       quiz = availableQuizzes.find((item) => item.id === questionBankQuizId);
@@ -1700,7 +1755,7 @@
       const formData = new FormData(dialogForm);
       const targetQuizId = quiz ? quiz.id : String(formData.get('quizId') || '');
       const targetQuiz = state.quizzes.find((item) => item.id === targetQuizId);
-      if (!targetQuiz || (role === 'teacher' && targetQuiz.teacher !== roles.teacher.name)) {
+      if (!targetQuiz) {
         toast('Choose one of your quizzes for this question.', true);
         return;
       }
@@ -1838,7 +1893,7 @@
   }
 
   function renderSchedule() {
-    const list = state.quizzes.filter((quiz) => role !== 'teacher' || quiz.teacher === roles.teacher.name).sort((a, b) => new Date(a.start) - new Date(b.start));
+    const list = state.quizzes.slice().sort((a, b) => new Date(a.start) - new Date(b.start));
     const rows = list.map((quiz) => ({
       search: `${quiz.title} ${quiz.subject} ${quiz.teacher} ${quiz.className} ${quiz.status}`,
       cells: [`<div class="table-title"><span class="mini-avatar"><i class="bi bi-journal-check"></i></span><span><strong>${esc(quiz.title)}</strong><small>${esc(quiz.subject)}</small></span></div>`, esc(quiz.teacher), esc(quiz.className), esc(new Date(quiz.start).toLocaleString(currentLanguage === 'km' ? 'km-KH' : 'en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), `${quiz.duration} min`, badge(quiz.status)]
@@ -1914,13 +1969,120 @@
     resetSetting.querySelector('[data-action="reset-data"]').innerHTML = '<i class="bi bi-arrow-counterclockwise"></i> Reset local settings';
   }
 
+  function renderPlatformSchools() {
+    const rows = platformSchools.map((school) => {
+      const admins = school.admins || [];
+      const adminMarkup = admins.length
+        ? admins.map((administrator) => {
+          const setupAction = administrator.status === 'pending_setup'
+            ? `<button class="row-action" type="button" title="Generate password setup link" aria-label="Generate a setup link for ${esc(administrator.name)}" data-action="setup-platform-admin" data-school-id="${esc(school.id)}" data-id="${esc(administrator.id)}"><i class="bi bi-link-45deg"></i></button>`
+            : '';
+          return `<div class="row-actions"><span>${esc(administrator.name)} · ${esc(administrator.email)}</span>${setupAction}<button class="row-action" type="button" title="Remove school administrator" aria-label="Remove ${esc(administrator.name)} from ${esc(school.name)}" data-action="remove-platform-admin" data-school-id="${esc(school.id)}" data-id="${esc(administrator.id)}" ${admins.length <= 1 ? 'disabled' : ''}><i class="bi bi-person-dash"></i></button></div>`;
+        }).join('')
+        : '<span>No active administrators</span>';
+      return {
+        search: `${school.name} ${school.slug} ${admins.map((administrator) => `${administrator.name} ${administrator.email}`).join(' ')}`,
+        cells: [
+          esc(school.name),
+          esc(school.slug),
+          String(Number(school.adminCount) || admins.length),
+          adminMarkup,
+          formatDate(school.created_at),
+          `<div class="row-actions"><button class="row-action" type="button" title="Rename school" aria-label="Rename ${esc(school.name)}" data-action="rename-platform-school" data-id="${esc(school.id)}"><i class="bi bi-pencil"></i></button><button class="row-action" type="button" title="Add administrator" aria-label="Add an administrator to ${esc(school.name)}" data-action="add-platform-admin" data-id="${esc(school.id)}"><i class="bi bi-person-plus"></i></button></div>`
+        ]
+      };
+    });
+    tablePage('School management', 'Manage schools and their administrator accounts.', ['SCHOOL', 'SLUG', 'ADMIN COUNT', 'ACTIVE ADMINISTRATORS', 'CREATED', 'ACTIONS'], rows, {
+      actions: '<button class="btn-primary" type="button" data-action="create-platform-school"><i class="bi bi-plus-lg"></i> Create school</button>'
+    });
+  }
+
+  async function loadPlatformSchools() {
+    const { schools } = await window.SafeQuizApi.get('/api/platform/schools');
+    platformSchools = schools;
+  }
+
+  function addPlatformSchool() {
+    openDialog('Create school', 'PLATFORM MANAGEMENT', [
+      { name: 'name', label: 'School name', required: true },
+      { name: 'administratorName', label: 'Administrator name', required: true },
+      { name: 'administratorEmail', label: 'Administrator email', type: 'email', required: true }
+    ], async (values) => {
+      const { administrator } = await window.SafeQuizApi.post('/api/platform/schools', values);
+      await loadPlatformSchools();
+      render();
+      if (administrator?.setupUrl) {
+        showSetupLink(administrator.setupUrl, 'School administrator', 'PLATFORM MANAGEMENT');
+        return false;
+      }
+      toast('School created and administrator assigned.');
+    });
+  }
+
+  function renamePlatformSchool(id) {
+    const school = platformSchools.find((item) => item.id === id);
+    if (!school) return toast('School not found.', true);
+    openDialog('Rename school', 'PLATFORM MANAGEMENT', [
+      { name: 'name', label: 'School name', value: school.name, required: true }
+    ], async (values) => {
+      await window.SafeQuizApi.patch(`/api/platform/schools/${encodeURIComponent(id)}`, values);
+      await loadPlatformSchools();
+      render();
+      toast('School name updated.');
+    });
+  }
+
+  function addPlatformAdmin(schoolId) {
+    const school = platformSchools.find((item) => item.id === schoolId);
+    if (!school) return toast('School not found.', true);
+    openDialog(`Add administrator · ${school.name}`, 'PLATFORM MANAGEMENT', [
+      { name: 'name', label: 'Administrator name', required: true },
+      { name: 'email', label: 'Administrator email', type: 'email', required: true }
+    ], async (values) => {
+      const { administrator } = await window.SafeQuizApi.post(`/api/platform/schools/${encodeURIComponent(schoolId)}/admins`, values);
+      await loadPlatformSchools();
+      render();
+      if (administrator?.setupUrl) {
+        showSetupLink(administrator.setupUrl, 'School administrator', 'PLATFORM MANAGEMENT');
+        return false;
+      }
+      toast('School administrator added.');
+    });
+  }
+
+  async function removePlatformAdmin(schoolId, userId) {
+    const school = platformSchools.find((item) => item.id === schoolId);
+    if (!school) return toast('School not found.', true);
+    if (!confirmAction(`Remove this administrator from ${school.name}?`, `ដកអ្នកគ្រប់គ្រងនេះចេញពី ${school.name} ឬទេ?`)) return;
+    try {
+      await window.SafeQuizApi.delete(`/api/platform/schools/${encodeURIComponent(schoolId)}/admins/${encodeURIComponent(userId)}`);
+      await loadPlatformSchools();
+      render();
+      toast('School administrator removed.');
+    } catch (error) {
+      toast(error.message || 'Could not remove this administrator.', true);
+    }
+  }
+
+  async function setupPlatformAdmin(schoolId, userId) {
+    try {
+      const { setupUrl } = await window.SafeQuizApi.post(
+        `/api/platform/schools/${encodeURIComponent(schoolId)}/admins/${encodeURIComponent(userId)}/setup-link`,
+        {}
+      );
+      showSetupLink(setupUrl, 'School administrator', 'PLATFORM MANAGEMENT');
+    } catch (error) {
+      toast(error.message || 'Could not create the administrator setup link.', true);
+    }
+  }
+
   function renderQuizForm(editId = null) {
     const quiz = editId ? state.quizzes.find((item) => item.id === editId) : null;
     const existing = quiz || { title: '', subject: '', classId: '', className: '', duration: 20, marks: 5, passingScore: 50, maxAttempts: 1, shuffleQuestions: false, status: 'Draft', start: '', end: '' };
     const activeClasses = state.classes.filter((item) => item.status === 'Active');
     const selectedClassId = activeClasses.some((item) => item.id === existing.classId) ? existing.classId : '';
     const classOptions = activeClasses.map((item) =>
-      `<option value="${esc(item.id)}" ${item.id === selectedClassId ? 'selected' : ''}>${esc(item.name)} · ${esc(item.subject)}</option>`
+    `<option value="${esc(item.id)}" ${item.id === selectedClassId ? 'selected' : ''}>${esc(item.name)} · ${esc(item.subject || 'No subjects assigned')}</option>`
     ).join('');
     content.innerHTML = `${heading(quiz ? 'Edit quiz' : 'Create a quiz', 'Set up an assessment for your students.', '<button class="btn-secondary" type="button" data-page="quizzes"><i class="bi bi-arrow-left"></i> Back to quizzes</button>')}<form class="panel" id="quizForm" data-edit-id="${esc(editId || '')}"><header class="panel-header"><div><h2>Quiz details</h2><p>Quiz title, schedule, and questions are stored in the SafeQuiz backend.</p></div></header><div class="panel-body"><div class="row g-3"><div class="col-md-6"><label class="modal-label" for="quizTitle">Quiz title</label><input class="field-control" id="quizTitle" name="title" maxlength="100" required value="${esc(existing.title)}" placeholder="e.g. Algebra fundamentals" /></div><div class="col-md-6"><label class="modal-label" for="quizSubject">Subject</label><input class="field-control" id="quizSubject" name="subject" list="subjectOptions" maxlength="60" required value="${esc(existing.subject)}" placeholder="Choose or enter a subject" /><datalist id="subjectOptions">${subjectOptions.map((subject) => `<option value="${esc(subject)}"></option>`).join('')}</datalist></div><div class="col-md-6"><label class="modal-label" for="quizClass">Class</label><select class="field-control" id="quizClass" name="classId" required ${activeClasses.length ? '' : 'disabled'}><option value="" disabled ${selectedClassId ? '' : 'selected'}>${activeClasses.length ? 'Select a class' : 'No active classes available'}</option>${classOptions}</select>${activeClasses.length ? '' : '<small class="field-hint">Create or join an active class before creating a quiz.</small>'}</div><div class="col-md-3"><label class="modal-label" for="quizDuration">Duration (minutes)</label><input class="field-control" id="quizDuration" name="duration" type="number" min="1" max="240" required value="${existing.duration}" /></div><div class="col-md-3"><label class="modal-label" for="quizMarks">Total marks</label><input class="field-control" id="quizMarks" name="marks" type="number" min="1" max="1000" required value="${existing.marks}" /></div><div class="col-md-3"><label class="modal-label" for="passingScore">Passing score (%)</label><input class="field-control" id="passingScore" name="passingScore" type="number" min="0" max="100" required value="${Number(existing.passingScore) || 0}" /></div><div class="col-md-3"><label class="modal-label" for="maxAttempts">Maximum attempts</label><input class="field-control" id="maxAttempts" name="maxAttempts" type="number" min="1" max="5" required value="${Number(existing.maxAttempts) || 1}" /></div><div class="col-md-6"><label class="modal-label" for="quizStart">Start date &amp; time</label><input class="field-control" id="quizStart" name="start" type="datetime-local" value="${esc(existing.start)}" required /></div><div class="col-md-6"><label class="modal-label" for="quizEnd">End date &amp; time</label><input class="field-control" id="quizEnd" name="end" type="datetime-local" value="${esc(existing.end)}" required /></div><div class="col-12"><label class="modal-label" for="quizDescription">Description</label><textarea class="field-control" id="quizDescription" name="description" maxlength="500" placeholder="Add clear instructions for students.">${esc(existing.description || '')}</textarea></div><div class="col-md-6"><label class="modal-label" for="quizStatus">Status</label><select class="field-control" id="quizStatus" name="status"><option ${existing.status === 'Draft' ? 'selected' : ''}>Draft</option><option ${existing.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option><option ${existing.status === 'Available' ? 'selected' : ''}>Available</option></select></div><div class="col-md-6 setting-row"><label for="shuffleQuestions"><strong>Shuffle question order</strong><small>Use a different question order for each attempt.</small></label><input id="shuffleQuestions" name="shuffleQuestions" type="checkbox" class="switch" ${existing.shuffleQuestions ? 'checked' : ''} /></div></div><div class="dialog-footer" style="margin:16px -18px -17px"><button class="btn-secondary" type="button" data-page="quizzes">Cancel</button><button class="btn-primary" type="submit"><i class="bi bi-check2"></i> Save quiz</button></div></div></form>`;
   }
@@ -2164,7 +2326,7 @@
       quiz.questions = details.questions.map(mapApiQuestion);
       quiz.questionCount = quiz.questions.length;
       quiz.duration = Number(details.durationMinutes);
-      quiz.marks = quiz.questions.reduce((sum, question) => sum + Number(question.points || 1), 0);
+      quiz.marks = totalQuestionPoints(quiz.questions);
       quiz.passingScore = Number(details.passingScore);
       quiz.maxAttempts = Number(details.maxAttempts);
       quiz.shuffleQuestions = Boolean(details.shuffleQuestions);
@@ -2350,7 +2512,7 @@
         value: 'None',
         options: [{ value: 'None', label: 'No class' }, ...state.classes.map((item) => ({
           value: item.id,
-          label: `${item.name} · ${item.subject}`
+          label: `${item.name} · ${item.subject || 'No subjects assigned'}`
         }))]
       }
     ], async (values) => {
@@ -2360,9 +2522,10 @@
         return false;
       }
       const { user, setupUrl } = await window.SafeQuizApi.post('/api/admin/users', {
-        ...values,
+        name: values.name,
+        email: values.email,
         role: values.role.toLowerCase(),
-        classId: selectedClass?.id || null
+        classId: values.role === 'Student' ? selectedClass.id : null
       });
       const account = mapApiUser(user);
       state.users.unshift(account);
@@ -2388,15 +2551,15 @@
     });
   }
 
-  function showSetupLink(link, label) {
+  function showSetupLink(link, label, eyebrow = 'USER MANAGEMENT') {
     document.querySelector('#dialogTitle').textContent = `${label} password setup`;
-    document.querySelector('#dialogEyebrow').textContent = 'USER MANAGEMENT';
-    dialogBody.innerHTML = `<label class="modal-label" for="teacherInviteLink">One-time password setup link</label><input class="field-control" id="teacherInviteLink" type="text" readonly value="${esc(link)}" /><p class="muted">Share this link with the account owner. It expires in 7 days and can only be used once. Configure email delivery for automatic invitations.</p>`;
-    dialogFooter.innerHTML = '<button class="btn-secondary" type="button" data-copy-teacher-invite>Copy link</button><button class="btn-primary" type="button" data-dialog-close>Close</button>';
+    document.querySelector('#dialogEyebrow').textContent = eyebrow;
+    dialogBody.innerHTML = `<label class="modal-label" for="accountSetupLink">One-time password setup link</label><input class="field-control" id="accountSetupLink" type="text" readonly value="${esc(link)}" /><p class="muted">Share this link with the account owner. It expires in 7 days and can only be used once. It is not emailed automatically.</p>`;
+    dialogFooter.innerHTML = '<button class="btn-secondary" type="button" data-copy-setup-link>Copy link</button><button class="btn-primary" type="button" data-dialog-close>Close</button>';
     dialogForm.onsubmit = (event) => event.preventDefault();
     dialogFooter.onclick = async (event) => {
-      if (!event.target.closest('[data-copy-teacher-invite]')) return;
-      const input = dialogBody.querySelector('#teacherInviteLink');
+      if (!event.target.closest('[data-copy-setup-link]')) return;
+      const input = dialogBody.querySelector('#accountSetupLink');
       input.select();
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
         return toast('Could not access the clipboard. Select and copy the setup link.', true);
@@ -2429,29 +2592,48 @@
     if (!item) return;
     openDialog('Edit class', 'CLASS MANAGEMENT', [
       { name: 'name', label: 'Class name', value: item.name, required: true },
-      { name: 'subject', label: 'Subject', value: item.subject, required: true },
       { name: 'year', label: 'Academic year', value: item.year, required: true }
     ], async (values) => {
       const { class: updated } = await window.SafeQuizApi.put(`/api/classes/${encodeURIComponent(id)}`, {
         name: values.name,
-        subject: values.subject,
         academicYear: values.year
       });
-      Object.assign(item, updated, { year: updated.academicYear });
+      Object.assign(item, updated, {
+        year: updated.academicYear,
+        subject: item.subject,
+        subjects: item.subjects,
+        teacher: item.teacher
+      });
       render();
       toast('Class updated.');
     });
   }
 
   function addClass() {
-    const assignableTeachers = state.users.filter((user) =>
-      user.role === 'Teacher' && ['Active', 'Pending setup'].includes(user.status)
-    );
     openDialog('Create class', 'CLASS MANAGEMENT', [
       { name: 'name', label: 'Class name', required: true },
-      { name: 'subject', label: 'Subject', required: true },
-      ...(role === 'admin' ? [{
-        name: 'teacher',
+      { name: 'year', label: 'Academic year', value: '2026-27', required: true }
+    ], async (values) => {
+      const { class: created } = await window.SafeQuizApi.post('/api/classes', {
+        name: values.name,
+        academicYear: values.year
+      });
+      state.classes.unshift(mapApiClass(created));
+      render();
+      toast('Class created. You can now assign subjects and teachers.');
+    });
+  }
+
+  function addClassSubject(classId) {
+    const item = state.classes.find((entry) => entry.id === classId);
+    if (!item) return toast('Class not found.', true);
+    const fields = [{ name: 'subjectName', label: 'Subject', required: true, maxlength: 120 }];
+    if (role === 'admin') {
+      const assignableTeachers = state.users.filter((user) =>
+        user.role === 'Teacher' && ['Active', 'Pending setup'].includes(user.status)
+      );
+      fields.push({
+        name: 'teacherId',
         label: 'Assigned teacher',
         type: 'select',
         value: '',
@@ -2463,36 +2645,16 @@
             label: `${teacher.name} · ${teacher.status}`
           }))
         ]
-      }] : []),
-      { name: 'year', label: 'Academic year', value: '2026-27', required: true }
-    ], async (values) => {
-      const teacher = role === 'admin'
-        ? assignableTeachers.find((user) => user.id === values.teacher)
-        : authenticatedAccount;
-      if (!teacher) {
-        toast(role === 'admin' ? 'Create a teacher account before creating a class.' : 'Choose an active or pending-setup teacher account.', true);
-        return false;
-      }
-      const { class: created } = await window.SafeQuizApi.post('/api/classes', {
-        name: values.name,
-        subject: values.subject,
-        academicYear: values.year,
-        teacherId: teacher.id
       });
-      state.classes.unshift({
-        id: created.id,
-        name: created.name,
-        subject: created.subject,
-        teacher: teacher.name,
-        students: 0,
-        year: created.academicYear,
-        status: 'Active'
-      });
+    }
+    openDialog(`Add subject to ${item.name}`, 'CLASS MANAGEMENT', fields, async (values) => {
+      const body = { subjectName: values.subjectName };
+      if (role === 'admin') body.teacherId = values.teacherId;
+      await window.SafeQuizApi.post(`/api/classes/${encodeURIComponent(classId)}/subjects`, body);
+      const { classes } = await window.SafeQuizApi.get('/api/classes');
+      state.classes = classes.map(mapApiClass);
       render();
-      toast('Class created. Add your first student.');
-      dialog.close();
-      window.setTimeout(() => addStudentToClass(created.id), 0);
-      return false;
+      toast('Subject and teacher assigned to class.');
     });
   }
 
@@ -2542,7 +2704,7 @@
     const payload = apiQuizPayload(quiz);
     await window.SafeQuizApi.put(`/api/quizzes/${encodeURIComponent(quiz.id)}`, payload);
     quiz.questionCount = quiz.questions.length;
-    quiz.marks = payload.questions.reduce((total, question) => total + question.points, 0);
+    quiz.marks = totalQuestionPoints(payload.questions);
   }
 
   function downloadCsv(filename, rows) {
@@ -2627,6 +2789,11 @@
     const button = event.target.closest('[data-action]');
     if (!button || button.disabled) return;
     const { action, id } = button.dataset;
+    if (action === 'create-platform-school') return addPlatformSchool();
+    if (action === 'rename-platform-school') return renamePlatformSchool(id);
+    if (action === 'add-platform-admin') return addPlatformAdmin(id);
+    if (action === 'remove-platform-admin') return removePlatformAdmin(button.dataset.schoolId, id);
+    if (action === 'setup-platform-admin') return setupPlatformAdmin(button.dataset.schoolId, id);
     if (action === 'create-quiz') return setPage('create-quiz');
     if (action === 'start-quiz') return startQuiz(id);
     if (action === 'manage-questions') {
@@ -2690,6 +2857,7 @@
     }
     if (action === 'delete-user') return deleteRecord('users', id, 'user');
     if (action === 'add-class') return addClass();
+    if (action === 'add-class-subject') return addClassSubject(id);
     if (action === 'add-class-student') return addStudentToClass(id);
     if (action === 'invite-class-students') return inviteStudents(id);
     if (action === 'generate-class-code') return generateClassCode(id);
@@ -2697,7 +2865,7 @@
     if (action === 'edit-class') return editClass(id);
     if (action === 'delete-class') return deleteRecord('classes', id, 'class');
     if (action === 'add-question') {
-      if (!state.quizzes.some((quiz) => role !== 'teacher' || quiz.teacher === roles.teacher.name)) return toast('Create a quiz before adding questions.', true);
+      if (!state.quizzes.length) return toast('Create a quiz before adding questions.', true);
       return openQuestionDialog(null);
     }
     if (action === 'edit-question') return editQuestion(button.dataset.quizId, Number(button.dataset.index));
@@ -3006,13 +3174,25 @@
         const destinations = {
           student: '/dashboard.html',
           teacher: '/teacher-dashboard.html',
-          admin: '/admin-dashboard.html'
+          admin: '/admin-dashboard.html',
+          platform_admin: '/platform-dashboard.html'
         };
         window.location.assign(destinations[user.role] || '/auth/login.html');
         return;
       }
 
-      if (schools.length > 1 || user.role === 'admin') {
+      if (role === 'platform_admin') {
+        authenticatedAccount = mapApiUser(user);
+        roles[role].accountId = user.id;
+        roles[role].name = user.name;
+        roles[role].initials = initials(user.name);
+        if (!state.users.some((item) => item.id === user.id)) state.users.unshift(authenticatedAccount);
+        await loadPlatformSchools();
+        render();
+        return;
+      }
+
+      if (schools.length > 1) {
         const label = document.createElement('label');
         label.className = 'language-select';
         label.setAttribute('aria-label', 'Active school');
@@ -3026,35 +3206,15 @@
           option.textContent = school.schoolName;
           select.append(option);
         });
-        if (user.role === 'admin') {
-          const createOption = document.createElement('option');
-          createOption.value = '__create_school__';
-          createOption.textContent = '+ Create school';
-          select.append(createOption);
-        }
         select.value = user.schoolId;
         select.addEventListener('change', async () => {
-          if (select.value === '__create_school__') {
-            const name = window.prompt('Enter the new school name:');
-            if (!name || !name.trim()) {
-              select.value = user.schoolId;
-              return;
-            }
-            try {
-              await window.SafeQuizApi.post('/api/admin/schools', { name: name.trim() });
-              window.location.reload();
-            } catch (error) {
-              select.value = user.schoolId;
-              toast(error.message || 'Could not create the school.', true);
-            }
-            return;
-          }
           try {
             const { user: switchedUser } = await window.SafeQuizApi.post('/api/auth/switch-school', { schoolId: select.value });
             const destinations = {
               student: '/dashboard.html',
               teacher: '/teacher-dashboard.html',
-              admin: '/admin-dashboard.html'
+              admin: '/admin-dashboard.html',
+              platform_admin: '/platform-dashboard.html'
             };
             window.location.assign(destinations[switchedUser.role] || '/auth/login.html');
           } catch (error) {
@@ -3088,15 +3248,7 @@
         state.users = members.map(mapApiUser);
       }
       const { classes } = await window.SafeQuizApi.get('/api/classes');
-      state.classes = classes.map((item) => ({
-        id: item.id,
-        name: item.name,
-        subject: item.subject,
-        teacher: item.teachers || '',
-        students: Number(item.student_count) || 0,
-        year: item.academic_year,
-        status: item.status === 'active' ? 'Active' : 'Inactive'
-      }));
+      state.classes = classes.map(mapApiClass);
       if (role === 'student') state.profile.className = state.classes[0]?.name || '—';
       const { quizzes } = await window.SafeQuizApi.get(`/api/quizzes${role === 'student' ? '' : '?includeQuestions=1'}`);
       state.quizzes = quizzes.map(mapApiQuiz);

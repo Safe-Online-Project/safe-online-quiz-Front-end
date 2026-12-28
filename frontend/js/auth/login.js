@@ -111,7 +111,8 @@ loginForm.addEventListener('submit', async (event) => {
     const destinations = {
       student: '../dashboard.html',
       teacher: '../teacher-dashboard.html',
-      admin: '../admin-dashboard.html'
+      admin: '../admin-dashboard.html',
+      platform_admin: '../platform-dashboard.html'
     };
     const role = String(result.user?.role || '').trim().toLowerCase();
     const destination = destinations[role];
