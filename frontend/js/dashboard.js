@@ -2461,7 +2461,7 @@
         }).join('')}</select>`
         : field.type === 'textarea'
           ? `<textarea class="field-control" id="field-${field.name}" name="${field.name}" rows="${field.rows || 4}" maxlength="${field.maxlength || 1000}" placeholder="${esc(field.placeholder || '')}" ${field.required ? 'required' : ''}>${esc(field.value || '')}</textarea>`
-          : `<input class="field-control" id="field-${field.name}" name="${field.name}" type="${field.type || 'text'}" maxlength="${field.maxlength || 100}" value="${esc(field.value || '')}" placeholder="${esc(field.placeholder || '')}" ${field.required ? 'required' : ''} />`;
+          : `<input class="field-control" id="field-${field.name}" name="${field.name}" type="${field.type || 'text'}" maxlength="${field.maxlength || 100}" value="${esc(field.value || '')}" placeholder="${esc(field.placeholder || '')}" ${field.datalist ? `list="field-${field.name}-options"` : ''} ${field.required ? 'required' : ''} />${field.datalist ? `<datalist id="field-${field.name}-options">${field.datalist.map((item) => `<option value="${esc(item)}"></option>`).join('')}</datalist>` : ''}`;
       return `<label class="modal-label" for="field-${field.name}">${esc(field.label)}</label>${control}`;
     }).join('');
     dialogFooter.innerHTML = readOnly
@@ -2507,6 +2507,7 @@
       { name: 'role', label: 'Role', type: 'select', value: page === 'teachers' ? 'Teacher' : 'Student', options: ['Student', 'Teacher'] },
       {
         name: 'className',
+<<<<<<< HEAD
         label: 'Class assignment (required for students)',
         type: 'select',
         value: 'None',
@@ -2514,16 +2515,28 @@
           value: item.id,
           label: `${item.name} · ${item.subject || 'No subjects assigned'}`
         }))]
+=======
+        label: 'Class',
+        type: 'text',
+        placeholder: 'Type or choose a class',
+        datalist: state.classes.map((item) => item.name)
+>>>>>>> a18f371f1c13ddbf4b63d81991e6aa97d8e88020
       }
     ], async (values) => {
-      const selectedClass = state.classes.find((item) => item.id === values.className);
+      const typedClassName = String(values.className || '').trim();
+      const selectedClass = state.classes.find((item) => item.name.toLowerCase() === typedClassName.toLowerCase());
       if (values.role === 'Student' && !selectedClass) {
-        toast('Assign the student to an active class.', true);
+        toast('Choose an active class.', true);
         return false;
       }
       const { user, setupUrl } = await window.SafeQuizApi.post('/api/admin/users', {
+<<<<<<< HEAD
         name: values.name,
         email: values.email,
+=======
+        ...values,
+        className: typedClassName,
+>>>>>>> a18f371f1c13ddbf4b63d81991e6aa97d8e88020
         role: values.role.toLowerCase(),
         classId: values.role === 'Student' ? selectedClass.id : null
       });
