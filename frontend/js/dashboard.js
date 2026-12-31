@@ -127,11 +127,11 @@
       { id: 'r-303', quizId: 'q-old-3', title: 'Ecosystems & Environment', subject: 'Biology', date: '2026-11-29', duration: '24 min', score: 61, status: 'Passed', correct: 5, total: 8 }
     ],
     users: [
-      { id: 'U-1001', name: 'Dara Sok', email: 'dara.sok@school.edu', role: 'Student', status: 'Active', className: 'Grade 10 · A' },
+      { id: 'U-1001', name: 'Dara Sok', email: 'dara.sok@school.edu', role: 'Student', status: 'Active', className: 'Grade 10 · A', examStatus: 'Completed' },
       { id: 'U-1002', name: 'Sophea Chan', email: 'sophea.chan@school.edu', role: 'Teacher', status: 'Active', className: 'Grade 10 · A' },
       { id: 'U-1003', name: 'Rithy Phan', email: 'rithy.phan@school.edu', role: 'Teacher', status: 'Active', className: 'Grade 10 · B' },
-      { id: 'U-1004', name: 'Malis Vann', email: 'malis.vann@school.edu', role: 'Student', status: 'Active', className: 'Grade 10 · A' },
-      { id: 'U-1005', name: 'Kosal Lim', email: 'kosal.lim@school.edu', role: 'Student', status: 'Inactive', className: 'Grade 10 · B' },
+      { id: 'U-1004', name: 'Malis Vann', email: 'malis.vann@school.edu', role: 'Student', status: 'Active', className: 'Grade 10 · A', examStatus: 'In progress' },
+      { id: 'U-1005', name: 'Kosal Lim', email: 'kosal.lim@school.edu', role: 'Student', status: 'Inactive', className: 'Grade 10 · B', examStatus: 'Not started' },
       { id: 'U-1006', name: 'Alex Morgan', email: 'alex.morgan@school.edu', role: 'Admin', status: 'Active', className: '—' }
     ],
     classes: [
@@ -1224,8 +1224,10 @@
       badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
     }
     const unreadText = unreadCount ? `${unreadCount} unread · ${notifications.length} recent updates` : `${notifications.length} recent updates`;
-    target.innerHTML = `<div class="notification-menu-heading"><div><h3>Notifications</h3><p>${unreadText}</p></div><button class="notification-read-button" type="button" data-action="mark-notifications-read" ${unreadCount ? '' : 'disabled'}>Mark all read</button></div>${notifications.map((item) => `<div class="activity-item${item.read ? '' : ' unread'}"><span class="activity-icon"><i class="bi ${item.read ? 'bi-bell' : 'bi-bell-fill'}"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div></div>`).join('') || '<div class="empty-state"><i class="bi bi-bell-slash"></i><strong>No notifications</strong></div>'}<button class="btn-linkish" type="button" data-page="notifications">View all notifications</button>`;
-    translateTree(target);
+    if (target) {
+      target.innerHTML = `<div class="notification-menu-heading"><div><h3>Notifications</h3><p>${unreadText}</p></div><button class="notification-read-button" type="button" data-action="mark-notifications-read" ${unreadCount ? '' : 'disabled'}>Mark all read</button></div>${notifications.map((item) => `<div class="activity-item${item.read ? '' : ' unread'}"><span class="activity-icon"><i class="bi ${item.read ? 'bi-bell' : 'bi-bell-fill'}"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div></div>`).join('') || '<div class="empty-state"><i class="bi bi-bell-slash"></i><strong>No notifications</strong></div>'}<button class="btn-linkish" type="button" data-page="notifications">View all notifications</button>`;
+      translateTree(target);
+    }
   }
 
   function findGlobalMatches(query) {
@@ -1277,15 +1279,11 @@
   function teacherStats() {
     const quizzes = state.quizzes.filter((quiz) => quiz.teacher === roles.teacher.name);
     const classes = state.classes.filter((item) => item.teacher === roles.teacher.name);
-    const scores = state.results.map((result) => result.score);
-    const average = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : 0;
     return [
-      statCard('My classes', classes.length, 'bi-easel', 'Assigned to your account'),
       statCard('Total students', classes.reduce((sum, item) => sum + Number(item.students || 0), 0), 'bi-people', 'Across your classes'),
-      statCard('Total quizzes', quizzes.length, 'bi-journal-check', 'Including drafts'),
+      statCard('Total quizzes', quizzes.length, 'bi-journal-check', 'Created for your classes'),
       statCard('Active quizzes', quizzes.filter((quiz) => quiz.status === 'Available').length, 'bi-lightning-charge', 'Currently available'),
-      statCard('Completed exams', state.results.length, 'bi-check2-circle', 'Submissions received'),
-      statCard('Average student score', `${average}%`, 'bi-graph-up-arrow', 'Across recorded results')
+      statCard('Completed exams', state.results.length, 'bi-check2-circle', 'Submissions received')
     ];
   }
 
@@ -1525,7 +1523,7 @@
         badge(user.role),
         esc(user.className),
         badge(user.status),
-        `<div class="row-actions">${role === 'admin' && user.role !== 'Admin' && user.id !== authenticatedAccount?.id ? `${user.role === 'Teacher' || user.status === 'Pending setup' ? `<button class="row-action" type="button" title="Create password setup link" aria-label="Create password setup link for ${esc(user.name)}" data-action="teacher-invite" data-id="${esc(user.id)}"><i class="bi bi-envelope-plus"></i></button>` : ''}<button class="row-action" type="button" title="Edit user" aria-label="Edit user" data-action="edit-user" data-id="${esc(user.id)}"><i class="bi bi-pencil"></i></button><button class="row-action" type="button" title="Change status" aria-label="Change account status" data-action="toggle-user" data-id="${esc(user.id)}"><i class="bi bi-person-check"></i></button><button class="row-action" type="button" title="Delete user" aria-label="Delete user" data-action="delete-user" data-id="${esc(user.id)}"><i class="bi bi-trash3"></i></button>` : ''}</div>`
+        `<div class="row-actions">${user.role === 'Admin' || user.id === authenticatedAccount?.id ? '' : `${user.role === 'Teacher' || user.status === 'Pending setup' ? `<button class="row-action" type="button" title="Create password setup link" aria-label="Create password setup link for ${esc(user.name)}" data-action="teacher-invite" data-id="${esc(user.id)}"><i class="bi bi-envelope-plus"></i></button>` : ''}<button class="row-action" type="button" title="Edit user" aria-label="Edit user" data-action="edit-user" data-id="${esc(user.id)}"><i class="bi bi-pencil"></i></button><button class="row-action" type="button" title="Change status" aria-label="Change account status" data-action="toggle-user" data-id="${esc(user.id)}"><i class="bi bi-person-check"></i></button><button class="row-action" type="button" title="Delete user" aria-label="Delete user" data-action="delete-user" data-id="${esc(user.id)}"><i class="bi bi-trash3"></i></button>`}</div>`
       ]
     }));
     const title = kind === 'users' ? 'User management' : kind === 'teachers' ? 'Teacher management' : 'Student management';
@@ -1538,12 +1536,7 @@
     const membershipAction = kind === 'users'
       ? '<button class="btn-secondary" type="button" data-action="add-existing-member"><i class="bi bi-person-add"></i> Add existing account</button>'
       : '';
-    const actions = role === 'admin'
-      ? `${membershipAction}<button class="btn-primary" type="button" data-action="add-user"><i class="bi bi-plus-lg"></i> ${addLabel}</button>`
-      : role === 'teacher' && kind === 'students'
-        ? '<button class="btn-primary" type="button" data-action="invite-students"><i class="bi bi-envelope-plus"></i> Invite students</button>'
-        : '';
-    tablePage(title, 'Manage accounts, roles, and class membership.', ['USER', 'EMAIL', 'ROLE', 'CLASS', 'STATUS', 'ACTIONS'], rows, { filter: filters, actions });
+    tablePage(title, 'Manage accounts, roles, and class membership.', ['USER', 'EMAIL', 'ROLE', 'CLASS', 'STATUS', 'ACTIONS'], rows, { filter: filters, actions: `${membershipAction}<button class="btn-primary" type="button" data-action="add-user"><i class="bi bi-plus-lg"></i> ${addLabel}</button>` });
   }
 
   function renderClasses() {
@@ -1586,19 +1579,31 @@
       const accountMessage = response.student?.status === 'pending_setup'
         ? 'A pending student account was created. The student must open the link, set a password, and join the class.'
         : 'This email already belongs to a student account. The student can sign in with that email and join the class.';
-      dialogBody.innerHTML = `<p><strong>${esc(response.student?.name || values.name)}</strong> · ${esc(response.student?.email || values.email)}</p><p>${emailSent ? 'The invitation email was sent successfully.' : invitation.status === 'email_failed' ? 'The email could not be sent because the mail server rejected it.' : 'Email delivery is not configured yet.'} ${esc(accountMessage)}</p>${fallbackLink}<p class="muted" style="margin-top:12px">The secure link expires in 14 days and can only be used by this email address.</p>`;
+      dialog.classList.add('invitation-dialog');
+      dialogBody.innerHTML = `
+        <div class="invitation-success-message">
+          <span class="invitation-success-icon"><i class="bi bi-person-check"></i></span>
+          <div><strong>${esc(response.student?.name || values.name)}</strong><small>${esc(response.student?.email || values.email)}</small></div>
+        </div>
+        <p class="invitation-description">${emailSent ? 'The invitation email was sent successfully.' : invitation.status === 'email_failed' ? 'The email could not be sent because the mail server rejected it.' : 'Email delivery is not configured yet.'} ${esc(accountMessage)}</p>
+        ${fallbackLink ? `<div class="invitation-link-card">${fallbackLink}</div>` : ''}
+        <p class="invitation-expiry"><i class="bi bi-clock"></i> The secure link expires in 14 days and can only be used by this email address.</p>`;
       dialogFooter.innerHTML = '<button class="btn-primary" type="button" data-dialog-close>Done</button>';
       dialogForm.onsubmit = (event) => event.preventDefault();
       dialogFooter.onclick = async (event) => {
-        if (!event.target.closest('[data-copy-new-student-invite]')) return;
-        const input = dialogBody.querySelector('#newStudentInviteLink');
-        try {
-          await navigator.clipboard.writeText(input.value);
-          toast('Student join link copied.');
-        } catch (error) {
-          input.select();
-          toast('Select the join link and copy it manually.', true);
+        const copyButton = event.target.closest('[data-copy-new-student-invite]');
+        if (copyButton) {
+          const input = dialogBody.querySelector('#newStudentInviteLink');
+          try {
+            await navigator.clipboard.writeText(input.value);
+            toast('Student join link copied.');
+          } catch (error) {
+            input.select();
+            toast('Select the join link and copy it manually.', true);
+          }
+          return;
         }
+        if (event.target.closest('[data-dialog-close]')) dialog.close();
       };
       if (emailSent) toast('Student added and invitation email sent.');
       else toast('Student record created. Configure SMTP or copy the join link to share it.', true);
@@ -1975,74 +1980,9 @@
     const list = state.quizzes.filter((quiz) => role !== 'teacher' || quiz.teacher === roles.teacher.name).sort((a, b) => new Date(a.start) - new Date(b.start));
     const rows = list.map((quiz) => ({
       search: `${quiz.title} ${quiz.subject} ${quiz.teacher} ${quiz.className} ${quiz.status}`,
-      cells: [`<div class="table-title"><span class="mini-avatar"><i class="bi bi-journal-check"></i></span><span><strong>${esc(quiz.title)}</strong><small>${esc(quiz.subject)}</small></span></div>`, esc(quiz.teacher), esc(quiz.className), esc(new Date(quiz.start).toLocaleString(currentLanguage === 'km' ? 'km-KH' : 'en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), `${quiz.duration} min`, badge(quiz.status)]
+      cells: [`<div class="table-title"><span class="mini-avatar"><i class="bi bi-journal-check"></i></span><span><strong>${esc(quiz.title)}</strong><small>${esc(quiz.subject)}</small></span></div>`, esc(quiz.className), esc(new Date(quiz.start).toLocaleString(currentLanguage === 'km' ? 'km-KH' : 'en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), esc(new Date(quiz.end).toLocaleString(currentLanguage === 'km' ? 'km-KH' : 'en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), `${quiz.duration} min`, badge(quiz.status)]
     }));
-    tablePage('Exam schedule', 'Review upcoming, active, and completed examinations.', ['EXAMINATION', 'TEACHER', 'CLASS', 'START TIME', 'DURATION', 'STATUS'], rows);
-  }
-
-  function monitorDate(value) {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? '—'
-      : date.toLocaleString(currentLanguage === 'km' ? 'km-KH' : 'en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  }
-
-  function renderExamMonitor() {
-    window.clearInterval(monitorRefreshTimer);
-    monitorRefreshTimer = null;
-    content.innerHTML = `${heading('Examination monitoring', 'Review active attempts and recorded browser activity. Activity signals are best-effort and do not prove misconduct or AI use.', '<button class="btn-secondary" type="button" data-action="refresh-exam-monitor"><i class="bi bi-arrow-clockwise"></i> Refresh</button>')}<section class="panel exam-monitor-panel"><div class="table-toolbar"><span class="muted" id="examMonitorStatus" role="status">Loading exam activity…</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>STUDENT</th><th>QUIZ</th><th>CLASS</th><th>STARTED</th><th>TIME LEFT</th><th>FLAGS</th><th>LAST ACTIVITY</th><th>STATUS</th><th>DETAILS</th></tr></thead><tbody id="examMonitorRows"><tr><td colspan="9">Loading…</td></tr></tbody></table></div></section>`;
-    refreshExamMonitor();
-    monitorRefreshTimer = window.setInterval(() => {
-      if (!document.hidden && ['exams', 'exam-monitor'].includes(page)) refreshExamMonitor();
-    }, 15000);
-  }
-
-  async function refreshExamMonitor() {
-    const generation = ++monitorRequestGeneration;
-    try {
-      const { sessions } = await window.SafeQuizApi.get('/api/exams/monitor/active');
-      if (generation !== monitorRequestGeneration || !['exams', 'exam-monitor'].includes(page)) return;
-      const body = document.querySelector('#examMonitorRows');
-      const status = document.querySelector('#examMonitorStatus');
-      if (!body || !status) return;
-      const rows = (sessions || []).map((session) => {
-        const flags = Number(session.violation_count) || 0;
-        const inProgress = session.attempt_status === 'in_progress';
-        const stateLabel = inProgress ? 'In progress' : session.attempt_status === 'auto_submitted' ? 'Auto submitted' : session.attempt_status === 'expired' ? 'Expired' : 'Submitted';
-        const timeLeft = inProgress && session.remaining_seconds !== null
-          ? formatTimer(Math.max(0, Number(session.remaining_seconds) || 0))
-          : '—';
-        return `<tr><td><strong>${esc(session.student_name || 'Student')}</strong></td><td>${esc(session.quiz_name || '—')}</td><td>${esc(session.class_name || '—')}</td><td>${esc(monitorDate(session.started_at))}</td><td>${esc(timeLeft)}</td><td><span class="badge-status ${flags ? 'danger' : 'neutral'}">${flags} flagged</span></td><td>${esc(session.last_activity_type ? session.last_activity_type.replace(/_/g, ' ') : '—')}<small>${esc(monitorDate(session.last_activity_at))}</small></td><td>${badge(stateLabel)}</td><td><button class="btn-linkish" type="button" data-action="view-exam-activity" data-id="${esc(session.session_id)}">Activity</button></td></tr>`;
-      });
-      body.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="9"><div class="empty-state"><strong>No active or recent attempts</strong><p>Exam sessions will appear here while students are taking a quiz.</p></div></td></tr>';
-      status.textContent = `Updated ${monitorDate(new Date())}. Refreshes every 15 seconds.`;
-    } catch (error) {
-      if (generation !== monitorRequestGeneration) return;
-      const body = document.querySelector('#examMonitorRows');
-      const status = document.querySelector('#examMonitorStatus');
-      if (body) body.innerHTML = '<tr><td colspan="9">Could not load exam monitoring data.</td></tr>';
-      if (status) status.textContent = error.message || 'Could not load exam monitoring data.';
-    }
-  }
-
-  async function viewExamActivity(sessionId) {
-    try {
-      const { session, violations } = await window.SafeQuizApi.get(`/api/exams/monitor/${encodeURIComponent(sessionId)}/violations`);
-      const fields = [
-        { label: 'Student', value: session.student_name },
-        { label: 'Quiz', value: session.quiz_name },
-        { label: 'Flagged incidents', value: String(session.violation_count || 0) },
-        ...(violations || []).map((item) => ({
-          label: `${monitorDate(item.detected_at)} · ${String(item.violation_type || 'activity').replace(/_/g, ' ')}`,
-          value: `${item.description}${item.is_violation ? ' · Counted toward the limit' : ' · Logged, not counted' }${Number(item.duration_seconds) ? ` · Away ${item.duration_seconds}s` : ''}`
-        }))
-      ];
-      if (!violations?.length) fields.push({ label: 'Activity', value: 'No browser activity signals were recorded.' });
-      openDialog('Exam activity details', 'MONITORING LOG', fields, () => {}, true);
-    } catch (error) {
-      toast(error.message || 'Could not load this exam activity log.', true);
-    }
+    tablePage(role === 'admin' ? 'Examination monitoring' : 'Exam schedule', 'Review upcoming, active, and completed examinations.', ['EXAMINATION', 'TEACHER', 'CLASS', 'START TIME', 'DURATION', 'STATUS'], rows);
   }
 
   function renderSubmissions() {
@@ -2067,8 +2007,46 @@
     const average = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0;
     const passRate = scores.length ? Math.round(completedResults.filter((item) => item.status === 'Passed').length / scores.length * 100) : 0;
     const completionRate = state.results.length ? Math.round(completedResults.length / state.results.length * 100) : 0;
-    content.innerHTML = `${heading(role === 'admin' ? 'Reports & analytics' : 'Results & reports', 'Understand score trends and assessment outcomes.', '<button class="btn-secondary" type="button" data-action="export-results"><i class="bi bi-download"></i> Export CSV</button><button class="btn-secondary" type="button" data-action="print-report"><i class="bi bi-printer"></i> Print report</button>')}<div class="stats-grid">${statCard('Average score', `${average}%`, 'bi-graph-up-arrow', 'Across completed exams')}${statCard('Highest score', `${Math.max(0, ...scores)}%`, 'bi-award', 'Completed results only')}${statCard('Pass rate', `${passRate}%`, 'bi-patch-check', 'Based on completed attempts')}${statCard('Completion rate', `${completionRate}%`, 'bi-check2-square', 'Submitted or expired attempts')}</div>${panel('Performance overview', 'Recent assessment results', '<div class="chart-wrap"><canvas id="reportChart" aria-label="Report performance chart"></canvas></div>')}`;
+    content.innerHTML = `${heading(role === 'admin' ? 'Reports & analytics' : 'Results & reports', 'Understand score trends and assessment outcomes.', '<button class="btn-secondary" type="button" data-action="export-results"><i class="bi bi-download"></i> Export CSV</button><button class="btn-secondary" type="button" data-action="print-report"><i class="bi bi-printer"></i> Print report</button>')}<div class="stats-grid">${statCard('Average score', `${average}%`, 'bi-graph-up-arrow', 'Across completed exams')}${statCard('Highest score', `${Math.max(0, ...scores)}%`, 'bi-award', 'Completed results only')}${statCard('Pass rate', `${passRate}%`, 'bi-patch-check', 'Based on completed attempts')}${statCard('Completion rate', `${completionRate}%`, 'bi-check2-square', 'Submitted or expired attempts')}</div><div class="analytics-grid">${panel('Performance overview', 'Recent assessment results', '<div class="chart-wrap"><canvas id="reportChart" aria-label="Report performance chart"></canvas></div>')}${panel('Score distribution', 'Pass and needs-review outcomes', '<div class="chart-wrap chart-small"><canvas id="scoreDistributionChart" aria-label="Score distribution chart"></canvas></div>')}</div>`;
     drawChart('reportChart', 'student');
+    drawScoreDistributionChart();
+  }
+
+  function drawScoreDistributionChart() {
+    const canvas = document.getElementById('scoreDistributionChart');
+    if (!canvas || !window.Chart) return;
+    const completedResults = state.results.filter((result) => result.status !== 'In progress');
+    const passed = completedResults.filter((result) => result.status === 'Passed').length;
+    const needsReview = completedResults.length - passed;
+    chartInstances.push(new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['Passed', 'Needs review'],
+        datasets: [{
+          data: [passed, needsReview],
+          backgroundColor: ['#10b981', '#f59e0b'],
+          borderColor: document.body.classList.contains('dark-mode') ? '#1d2a40' : '#ffffff',
+          borderWidth: 4,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'circle',
+              color: document.body.classList.contains('dark-mode') ? '#94a3b8' : '#64748b',
+              boxWidth: 7,
+              font: { size: 10 }
+            }
+          }
+        }
+      }
+    }));
   }
 
   function renderActivity() {
@@ -2101,7 +2079,7 @@
           : 'Administration',
       status: account?.status || 'Active'
     };
-    content.innerHTML = `${heading('My profile', 'Manage your personal information and account details.', '<button class="btn-primary" type="button" data-action="edit-profile"><i class="bi bi-pencil"></i> Edit profile</button><label class="btn-secondary" for="avatarUpload"><i class="bi bi-camera"></i> Update photo<input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden /></label>')}<div class="profile-grid"><section class="panel profile-summary"><span class="avatar">${avatarImageMarkup()}</span><h2>${esc(person.name)}</h2><p>${esc(roles[role].title)}</p><div class="profile-info"><div><span>Email</span><strong>${esc(person.email)}</strong></div><div><span>${role === 'student' ? 'Student ID' : 'Account ID'}</span><strong>${esc(person.studentId)}</strong></div><div><span>${role === 'student' ? 'Class' : 'Workspace'}</span><strong>${esc(person.className)}</strong></div><div><span>Account status</span>${badge(person.status)}</div></div></section><section class="panel"><header class="panel-header"><div><h2>Account information</h2><p>Details associated with your SafeQuiz account.</p></div></header><div class="panel-body"><div class="detail-grid"><article class="detail-card"><span>Role</span><strong>${esc(roles[role].title)}</strong></article><article class="detail-card"><span>Account status</span><strong>${esc(person.status)}</strong></article><article class="detail-card"><span>Account ID</span><strong>${esc(person.studentId)}</strong></article></div><div style="height:17px"></div><button class="btn-secondary" type="button" data-action="change-password"><i class="bi bi-key"></i> Change password</button><p style="margin:12px 0 0;color:var(--muted);font-size:9px">Your name and email are saved to the backend. Profile photos are saved only in this browser.</p></div></section></div>`;
+    content.innerHTML = `${heading('My profile', 'View and manage your personal account details.', '<button class="btn-primary" type="button" data-action="edit-profile"><i class="bi bi-pencil"></i> Edit profile</button><label class="btn-secondary profile-photo-button" for="avatarUpload"><i class="bi bi-camera"></i> Update photo<input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden /></label>')}<div class="profile-grid"><section class="panel profile-summary"><span class="avatar">${avatarImageMarkup()}</span><h2>${esc(person.name)}</h2><p>${esc(roles[role].title)}</p><div class="profile-summary-actions"><button class="btn-primary" type="button" data-action="edit-profile"><i class="bi bi-pencil"></i> Edit profile</button><label class="btn-secondary" for="avatarUpload"><i class="bi bi-camera"></i> Change photo</label></div><div class="profile-info"><div><span>Email</span><strong>${esc(person.email)}</strong></div><div><span>${role === 'student' ? 'Student ID' : 'Account ID'}</span><strong class="profile-id">${esc(person.studentId)}</strong></div><div><span>${role === 'student' ? 'Class' : 'Workspace'}</span><strong>${esc(person.className)}</strong></div><div><span>Account status</span>${badge(person.status)}</div></div></section><section class="panel profile-details-panel"><header class="panel-header"><div><h2>Account information</h2><p>Details associated with your SafeQuiz account.</p></div></header><div class="panel-body"><div class="profile-detail-grid"><article class="profile-detail-card"><span>Full name</span><strong>${esc(person.name)}</strong></article><article class="profile-detail-card"><span>Email address</span><strong>${esc(person.email)}</strong></article><article class="profile-detail-card"><span>Role</span><strong>${esc(roles[role].title)}</strong></article><article class="profile-detail-card"><span>Account status</span>${badge(person.status)}</article><article class="profile-detail-card profile-id-card"><span>${role === 'student' ? 'Student ID' : 'Account ID'}</span><div class="profile-id-row"><strong>${esc(person.studentId)}</strong><button class="profile-copy-button" type="button" data-action="copy-account-id" aria-label="Copy account ID" title="Copy account ID"><i class="bi bi-copy"></i></button></div></article><article class="profile-detail-card"><span>${role === 'student' ? 'Class' : 'Workspace'}</span><strong>${esc(person.className)}</strong></article></div><section class="password-security-card"><div class="password-security-icon"><i class="bi bi-shield-lock"></i></div><div><strong>Account security</strong><p>Update your password regularly to keep your account secure.</p></div><button class="btn-primary" type="button" data-action="change-password"><i class="bi bi-key"></i> Change password</button></section></div></section></div>`;
   }
 
   function renderSettings() {
@@ -2246,26 +2224,7 @@
     const classOptions = activeClasses.map((item) =>
       `<option value="${esc(item.id)}" ${item.id === selectedClassId ? 'selected' : ''}>${esc(item.name)}</option>`
     ).join('');
-    const subjectOptions = quizSubjectOptions(selectedClassId, selectedSubjectId);
-    const subjectsAvailable = Boolean(selectedClass?.subjects.length);
-    content.innerHTML = `${heading(quiz ? 'Edit quiz' : 'Create a quiz', 'Set up an assessment for your students.', '<button class="btn-secondary" type="button" data-page="quizzes"><i class="bi bi-arrow-left"></i> Back to quizzes</button>')}
-      <form class="panel" id="quizForm" data-edit-id="${esc(editId || '')}">
-        <header class="panel-header"><div><h2>Quiz details</h2><p>Quiz title, schedule, and questions are stored in the SafeQuiz backend.</p></div></header>
-        <div class="panel-body"><div class="row g-3">
-          <div class="col-md-6"><label class="modal-label" for="quizTitle">Quiz title</label><input class="field-control" id="quizTitle" name="title" maxlength="100" required value="${esc(existing.title)}" placeholder="e.g. Algebra fundamentals" /></div>
-          <div class="col-md-6"><label class="modal-label" for="quizClass">Class</label><select class="field-control" id="quizClass" name="classId" required ${activeClasses.length ? '' : 'disabled'}><option value="" disabled ${selectedClassId ? '' : 'selected'}>${activeClasses.length ? 'Select a class' : 'No active classes with assigned subjects'}</option>${classOptions}</select>${activeClasses.length ? '' : '<small class="field-hint">Create or join an active class with an assigned subject before creating a quiz.</small>'}</div>
-          <div class="col-md-6"><label class="modal-label" for="quizSubject">Subject</label><select class="field-control" id="quizSubject" name="classSubjectId" required ${subjectsAvailable ? '' : 'disabled'}>${subjectOptions}</select></div>
-          <div class="col-md-3"><label class="modal-label" for="quizDuration">Duration (minutes)</label><input class="field-control" id="quizDuration" name="duration" type="number" min="1" max="240" required value="${existing.duration}" /></div>
-          <div class="col-md-3"><label class="modal-label" for="quizMarks">Total marks</label><input class="field-control" id="quizMarks" name="marks" type="number" min="1" max="1000" required value="${existing.marks}" /></div>
-          <div class="col-md-3"><label class="modal-label" for="passingScore">Passing score (%)</label><input class="field-control" id="passingScore" name="passingScore" type="number" min="0" max="100" required value="${Number(existing.passingScore) || 0}" /></div>
-          <div class="col-md-3"><label class="modal-label" for="maxAttempts">Maximum attempts</label><input class="field-control" id="maxAttempts" name="maxAttempts" type="number" min="1" max="5" required value="${Number(existing.maxAttempts) || 1}" /></div>
-          <div class="col-md-6"><label class="modal-label" for="quizStart">Start date &amp; time</label><input class="field-control" id="quizStart" name="start" type="datetime-local" value="${esc(existing.start)}" required /></div>
-          <div class="col-md-6"><label class="modal-label" for="quizEnd">End date &amp; time</label><input class="field-control" id="quizEnd" name="end" type="datetime-local" value="${esc(existing.end)}" required /></div>
-          <div class="col-12"><label class="modal-label" for="quizDescription">Description</label><textarea class="field-control" id="quizDescription" name="description" maxlength="500" placeholder="Add clear instructions for students.">${esc(existing.description || '')}</textarea></div>
-          <div class="col-md-6"><label class="modal-label" for="quizStatus">Status</label><select class="field-control" id="quizStatus" name="status"><option ${existing.status === 'Draft' ? 'selected' : ''}>Draft</option><option ${existing.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option><option ${existing.status === 'Available' ? 'selected' : ''}>Available</option></select></div>
-          <div class="col-md-6 setting-row"><label for="shuffleQuestions"><strong>Shuffle question order</strong><small>Use a different question order for each attempt.</small></label><input id="shuffleQuestions" name="shuffleQuestions" type="checkbox" class="switch" ${existing.shuffleQuestions ? 'checked' : ''} /></div>
-        </div><div class="dialog-footer" style="margin:16px -18px -17px"><button class="btn-secondary" type="button" data-page="quizzes">Cancel</button><button class="btn-primary" type="submit"><i class="bi bi-check2"></i> Save quiz</button></div></div>
-      </form>`;
+    content.innerHTML = `${heading(quiz ? 'Edit quiz' : 'Create a quiz', 'Set up an assessment for your students.', '<button class="btn-secondary" type="button" data-page="quizzes"><i class="bi bi-arrow-left"></i> Back to quizzes</button>')}<form class="panel" id="quizForm" data-edit-id="${esc(editId || '')}"><header class="panel-header"><div><h2>Quiz details</h2><p>Quiz title, schedule, and questions are stored in the SafeQuiz backend.</p></div></header><div class="panel-body"><div class="row g-3"><div class="col-md-6"><label class="modal-label" for="quizTitle">Quiz title</label><input class="field-control" id="quizTitle" name="title" maxlength="100" required value="${esc(existing.title)}" placeholder="e.g. Algebra fundamentals" /></div><div class="col-md-6"><label class="modal-label" for="quizSubject">Subject</label><input class="field-control" id="quizSubject" name="subject" list="subjectOptions" maxlength="60" required value="${esc(existing.subject)}" placeholder="Choose or enter a subject" /><datalist id="subjectOptions">${subjectOptions.map((subject) => `<option value="${esc(subject)}"></option>`).join('')}</datalist></div><div class="col-md-6"><label class="modal-label" for="quizClass">Class</label><select class="field-control" id="quizClass" name="classId" required ${activeClasses.length ? '' : 'disabled'}><option value="" disabled ${selectedClassId ? '' : 'selected'}>${activeClasses.length ? 'Select a class' : 'No active classes available'}</option>${classOptions}</select>${activeClasses.length ? '' : '<small class="field-hint">Create or join an active class before creating a quiz.</small>'}</div><div class="col-md-3"><label class="modal-label" for="quizDuration">Duration (minutes)</label><input class="field-control" id="quizDuration" name="duration" type="number" min="1" max="240" required value="${existing.duration}" /></div><div class="col-md-3"><label class="modal-label" for="quizMarks">Total marks</label><input class="field-control" id="quizMarks" name="marks" type="number" min="1" max="1000" required value="${existing.marks}" /></div><div class="col-md-3"><label class="modal-label" for="passingScore">Passing score (%)</label><input class="field-control" id="passingScore" name="passingScore" type="number" min="0" max="100" required value="${Number(existing.passingScore) || 0}" /></div><div class="col-md-3"><label class="modal-label" for="maxAttempts">Maximum attempts</label><input class="field-control" id="maxAttempts" name="maxAttempts" type="number" min="1" max="5" required value="${Number(existing.maxAttempts) || 1}" /></div><div class="col-md-6"><label class="modal-label" for="quizStart">Start date &amp; time</label><input class="field-control" id="quizStart" name="start" type="datetime-local" value="${esc(existing.start)}" required /></div><div class="col-md-6"><label class="modal-label" for="quizEnd">End date &amp; time</label><input class="field-control" id="quizEnd" name="end" type="datetime-local" value="${esc(existing.end)}" required /></div><div class="col-12"><label class="modal-label" for="quizDescription">Description</label><textarea class="field-control" id="quizDescription" name="description" maxlength="500" placeholder="Add clear instructions for students.">${esc(existing.description || '')}</textarea></div><div class="col-md-6"><label class="modal-label" for="quizStatus">Status</label><select class="field-control" id="quizStatus" name="status"><option ${existing.status === 'Draft' ? 'selected' : ''}>Draft</option><option ${existing.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option><option ${existing.status === 'Available' ? 'selected' : ''}>Available</option></select></div><div class="col-md-6 setting-row"><label for="shuffleQuestions"><strong>Shuffle question order</strong><small>Use a different question order for each attempt.</small></label><input id="shuffleQuestions" name="shuffleQuestions" type="checkbox" class="switch" ${existing.shuffleQuestions ? 'checked' : ''} /></div></div><div class="dialog-footer" style="margin:16px -18px -17px"><button class="btn-secondary" type="button" data-page="quizzes">Cancel</button><button class="btn-primary" type="submit"><i class="bi bi-check2"></i> Save quiz</button></div></div></form>`;
   }
 
   function answerIsPresent(question, answer) {
@@ -2791,6 +2750,7 @@
   }
 
   function openDialog(title, eyebrow, fields, onSave, readOnly = false) {
+    dialog.classList.remove('invitation-dialog');
     dialogBody.onclick = null;
     dialogFooter.onclick = null;
     document.querySelector('#dialogTitle').textContent = title;
@@ -3273,6 +3233,16 @@
     if (action === 'export-results') return downloadCsv('safequiz-results.csv', [['Quiz', 'Subject', 'Date', 'Duration', 'Score', 'Correct', 'Total', 'Status'], ...state.results.map((item) => [item.title, item.subject, item.date, item.duration, `${item.score}%`, item.correct, item.total, item.status])]);
     if (action === 'export-activity') return downloadCsv('safequiz-activity.csv', [['User / record', 'Event', 'Date'], ...state.users.map((user) => [user.name, `${user.role} · ${user.status}`, 'Dec 15']), ...state.quizzes.map((quiz) => [quiz.title, `${quiz.subject} · ${quiz.status}`, formatDate(quiz.start)])]);
     if (action === 'print-report') return window.print();
+    if (action === 'copy-account-id') {
+      const accountId = currentRoleAccount()?.id || roles[role].accountId || '—';
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        return toast('Clipboard access is unavailable. Select and copy the account ID.', true);
+      }
+      navigator.clipboard.writeText(accountId)
+        .then(() => toast('Account ID copied.'))
+        .catch(() => toast('Could not copy the account ID.', true));
+      return;
+    }
     if (action === 'reset-data') {
       if (!confirmAction('Reset the browser-only notification preference and profile photos? Server accounts, classes, quizzes, and results will not be changed.', 'កំណត់ចំណូលចិត្តការជូនដំណឹង និងរូបថតប្រវត្តិរូបក្នុងកម្មវិធីរុករកឡើងវិញឬទេ? គណនី ថ្នាក់ កម្រងសំណួរ និងលទ្ធផលនៅលើម៉ាស៊ីនមេនឹងមិនផ្លាស់ប្តូរទេ។')) return;
       state.settings = structuredClone(seedState.settings);
@@ -3734,9 +3704,15 @@
       render();
     } catch (error) {
       console.error(error);
-      window.location.assign('/auth/login.html');
+      if (error.status === 401) {
+        window.location.assign('/auth/login.html');
+        return;
+      }
+      render();
+      toast(error.message || 'Live dashboard data could not be loaded. Showing preview data.', true);
     }
   }
 
+  render();
   bootstrapDashboard();
 })();
