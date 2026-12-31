@@ -36,7 +36,9 @@
     if (data && data.csrfToken) csrfToken = data.csrfToken;
     if (!response.ok) {
       if (response.status === 403 && /session expired|refresh the page/i.test(data?.error || '')) csrfToken = null;
-      throw new Error(data?.error || `The server returned ${response.status}.`);
+      const error = new Error(data?.error || `The server returned ${response.status}.`);
+      error.status = response.status;
+      throw error;
     }
     return data;
   }
