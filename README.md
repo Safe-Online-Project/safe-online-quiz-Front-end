@@ -97,18 +97,7 @@ cd Safe-Online-Quiz
 
 Open `frontend/index.html` using your browser or open that file in Visual Studio Code and select **Go Live**. The workspace Live Server setting uses `frontend` as its site root.
 
-The sign-in, registration, and dashboard features call `/api/*` endpoints and require the separate backend repository.
-
-1. In a terminal, start the backend from its `backend` folder with `npm start`. It listens at `http://localhost:3000`.
-2. In a second terminal, open this front-end repository in VS Code and select **Go Live** for `frontend/index.html`. Live Server normally uses `http://localhost:5501`.
-3. Keep both terminals running and open the Live Server address. The front-end calls the backend at `http://localhost:3000`; the backend allows the local Live Server origins `http://localhost:5501` and `http://127.0.0.1:5501` in development, including credentialed requests and the `X-CSRF-Token` header.
-4. In `backend/.env`, set `APP_URL=http://localhost:5501` (or the actual Frontend origin). This makes password setup/reset and class invitation links open the Frontend rather than the API server.
-
-Create a class with its name and academic year first. Then use **Add subject and teacher** on that class to assign subjects and their teachers separately; repeat this for each subject.
-
-School administrators use the school dashboard; platform administrators are routed to `frontend/platform-dashboard.html` to manage schools and school administrator accounts. Platform administration uses separate API permissions and does not grant access to school-level user, class, or quiz data.
-
-For production, set `CORS_ORIGINS` in the backend environment to a comma-separated list of exact front-end origins. Set `window.SAFEQUIZ_API_BASE_URL` before loading `js/api.js` only if the backend uses a different URL.
+The sign-in, registration, and dashboard features call `/api/*` endpoints and require a separately running backend. This repository contains only the front-end, so Live Server by itself cannot provide those API routes.
 
 ## 8. Team Project
 

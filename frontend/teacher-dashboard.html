@@ -53,7 +53,7 @@
               <option value="km">ខ្មែរ</option>
             </select>
           </label>
-          <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><i class="bi bi-bell"></i><span class="notification-dot" id="notificationBadge" hidden>0</span></button>
+          <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><i class="bi bi-bell"></i><span class="notification-dot"></span></button>
           <button class="icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Toggle dark mode"><i class="bi bi-moon"></i></button>
           <div class="topbar-divider"></div>
           <button class="profile-button" id="profileMenuButton" type="button" aria-expanded="false">
@@ -84,7 +84,7 @@
   </dialog>
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script type="module" src="js/api.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

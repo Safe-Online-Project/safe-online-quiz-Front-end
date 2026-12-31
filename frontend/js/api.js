@@ -1,16 +1,9 @@
 (() => {
-  const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
-  const apiBaseUrl = window.SAFEQUIZ_API_BASE_URL || (
-    localHosts.has(window.location.hostname)
-      ? `${window.location.protocol}//${window.location.hostname}:3000`
-      : window.location.origin
-  );
-
   let csrfToken = null;
 
   async function getCsrfToken() {
     if (csrfToken) return csrfToken;
-    const response = await fetch(new URL('/api/auth/csrf', apiBaseUrl), { credentials: 'include' });
+    const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.csrfToken) {
       throw new Error(data.error || 'Could not start a secure session. Check that the backend is running.');
@@ -34,7 +27,7 @@
 
     let response;
     try {
-      response = await fetch(new URL(url, apiBaseUrl), { ...options, method, headers, body, credentials: 'include' });
+      response = await fetch(url, { ...options, method, headers, body, credentials: 'same-origin' });
     } catch (error) {
       throw new Error('Cannot reach the SafeQuiz backend. Start it with npm start from the backend folder.');
     }
