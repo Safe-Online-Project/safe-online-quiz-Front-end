@@ -61,24 +61,21 @@ The system has three main user roles:
 ```text
 Safe-Online-Quiz/
 │
-├── index.html
 ├── README.md
-│
-├── css/
-│   └── style.css
-│
-├── js/
-│   └── script.js
-│
-├── images/
-│
-└── pages/
-    ├── admin/
-    ├── teacher/
-    └── student/
+├── .vscode/
+│   └── settings.json
+└── frontend/
+    ├── assets/
+    ├── auth/
+    ├── css/
+    ├── js/
+    │   └── auth/
+    ├── admin-dashboard.html
+    ├── dashboard.html
+    ├── index.html
+    ├── join-class.html
+    └── teacher-dashboard.html
 ```
-
-*Note: Update this structure to match your actual project folders.*
 
 ## 7. Installation and Setup
 
@@ -98,7 +95,9 @@ cd Safe-Online-Quiz
 
 **Step 3: Open the website**
 
-Open `index.html` using your browser or use the Live Server extension in Visual Studio Code.
+Open `frontend/index.html` using your browser or open that file in Visual Studio Code and select **Go Live**. The workspace Live Server setting uses `frontend` as its site root.
+
+The sign-in, registration, and dashboard features call `/api/*` endpoints and require a separately running backend. This repository contains only the front-end, so Live Server by itself cannot provide those API routes.
 
 ## 8. Team Project
 

@@ -250,6 +250,14 @@ span.notification-dot:not([hidden]) { top: -5px; right: -5px; width: auto; min-w
 .achievement-card i { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 10px; border-radius: 50%; color: #b7791f; background: #fff6db; font-size: 21px; }
 .achievement-card h3 { margin: 0 0 4px; font-size: 12px; }
 .achievement-card p { margin: 0; color: var(--muted); font-size: 9px; }
+.exam-activity-notice { margin-bottom: 15px; padding: 11px 14px; border: 1px solid #cfe7d9; border-radius: 10px; color: #356b55; background: #f1fbf5; font-size: 11px; }
+.exam-activity-notice.has-violation { border-color: #f4d28a; color: #854d0e; background: #fffbeb; }
+.exam-duration-notice { margin-bottom: 12px; padding: 10px 14px; border: 1px solid #f4d28a; border-radius: 10px; color: #854d0e; background: #fffbeb; font-size: 11px; }
+.dark-mode .exam-activity-notice { border-color: #2b5b4b; color: #a7e4c1; background: #162e2a; }
+.dark-mode .exam-activity-notice.has-violation { border-color: #75551b; color: #fcd98a; background: #332a18; }
+.dark-mode .exam-duration-notice { border-color: #75551b; color: #fcd98a; background: #332a18; }
+.exam-monitor-panel { overflow: hidden; }
+.exam-monitor-panel .table-toolbar { min-height: 48px; }
 .exam-shell { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; }
 .exam-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 18px; }
 .exam-header h1 { margin: 0 0 3px; font-size: 16px; }
