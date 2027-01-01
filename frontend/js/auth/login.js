@@ -1,3 +1,5 @@
+import '../api.js';
+
 const loginForm = document.getElementById('loginForm');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
@@ -136,5 +138,4 @@ loginForm.addEventListener('submit', async (event) => {
 document.getElementById('forgotPasswordButton').addEventListener('click', () => {
   sessionStorage.setItem('safeQuizRecoveryEmail', emailInput.value.trim());
 });
-
 

@@ -3,8 +3,19 @@
 
   async function getCsrfToken() {
     if (csrfToken) return csrfToken;
-    const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
-    const data = await response.json().catch(() => ({}));
+    let response;
+    try {
+      response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+    } catch {
+      throw new Error('Cannot reach the SafeQuiz backend. Start it with npm start from the backend folder.');
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      if (response.ok) throw new Error('The backend returned an invalid security response.');
+      data = {};
+    }
     if (!response.ok || !data.csrfToken) {
       throw new Error(data.error || 'Could not start a secure session. Check that the backend is running.');
     }
@@ -28,11 +39,19 @@
     let response;
     try {
       response = await fetch(url, { ...options, method, headers, body, credentials: 'same-origin' });
-    } catch (error) {
+    } catch {
       throw new Error('Cannot reach the SafeQuiz backend. Start it with npm start from the backend folder.');
     }
 
-    const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+    let data = null;
+    if (response.status !== 204) {
+      try {
+        data = await response.json();
+      } catch {
+        if (response.ok) throw new Error('The backend returned an invalid JSON response.');
+        data = {};
+      }
+    }
     if (data && data.csrfToken) csrfToken = data.csrfToken;
     if (!response.ok) {
       if (response.status === 403 && /session expired|refresh the page/i.test(data?.error || '')) csrfToken = null;

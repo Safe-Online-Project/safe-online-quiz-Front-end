@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" class="register-document">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,10 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/auth.css" />
-  <script>
-    const savedTheme = localStorage.getItem('safe-online-theme');
-    document.documentElement.dataset.theme = savedTheme || 'dark';
-  </script>
+  <script type="module" src="../js/auth/theme-init.js"></script>
 </head>
 <body>
   <div class="page-shell register-page">
@@ -109,7 +106,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/api.js"></script>
   <script type="module" src="../js/auth/register.js"></script>
 </body>
 </html>

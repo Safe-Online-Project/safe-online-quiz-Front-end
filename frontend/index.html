@@ -14,10 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/site.css" />
-  <script>
-    const savedTheme = localStorage.getItem('safe-online-theme');
-    document.documentElement.dataset.theme = savedTheme || 'dark';
-  </script>
+  <script type="module" src="js/auth/theme-init.js"></script>
 </head>
 
 <body>
@@ -71,12 +68,8 @@
           </div>
         </div>
         <div class="hero-art-wrap">
-          <div class="art-decoration art-decoration-one"></div>
-          <div class="art-decoration art-decoration-two"></div>
-          <img class="hero-art" src="assets/classroom.svg"
-            alt="Teacher supervising students taking an online examination in a classroom" />
-          <div class="floating-note"><span class="note-check">✓</span><span><strong>Exam ready</strong><small>Secure and
-                organized</small></span></div>
+          <img class="hero-art" src="assets/safe-online-quiz-hero.png"
+            alt="Safe Online Quiz secure online assessment platform with an exam interface and shield graphics" />
         </div>
       </div>
     </section>

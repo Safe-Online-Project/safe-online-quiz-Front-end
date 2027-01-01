@@ -1,3 +1,5 @@
+import './api.js';
+
 (() => {
   const token = new URLSearchParams(window.location.search).get('token') || '';
   const title = document.getElementById('joinTitle');
@@ -120,8 +122,13 @@
           document.getElementById('existingAccountMessage').textContent = `Signed in as ${user.email}. Click below to join the class.`;
         }
       } catch (error) {
-        newSection.classList.remove('join-hidden');
-        loginLink.classList.remove('join-hidden');
+        if (error.status === 401) {
+          newSection.classList.remove('join-hidden');
+          loginLink.classList.remove('join-hidden');
+        } else {
+          message.textContent = 'Could not verify your sign-in status. Refresh this page to try again.';
+          message.classList.add('join-error');
+        }
       }
     } catch (error) {
       showError(error.message || 'This invitation may have expired or already been used. Ask your teacher for a new link.');

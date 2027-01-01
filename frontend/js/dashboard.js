@@ -1,3 +1,6 @@
+import './api.js';
+import { formatDurationSeconds } from './attempt-duration.js';
+
 (() => {
   const roles = {
     student: {
@@ -72,12 +75,6 @@
       ]
     }
   };
-
-  const subjectOptions = [
-    'Mathematics', 'English', 'Khmer', 'Biology', 'Chemistry', 'Physics',
-    'General Science', 'Computer Science', 'History', 'Geography', 'Civics',
-    'Social Studies', 'Economics', 'Arts', 'Physical Education'
-  ];
 
   const questionTypes = [
     { value: 'Multiple choice', label: 'Multiple Choice', icon: 'bi-list-check' },
@@ -159,11 +156,9 @@
       ...savedState,
       profile: structuredClone(seedState.profile),
       settings: { ...structuredClone(seedState.settings), ...(savedState.settings || {}) },
-      userAvatars: savedState.userAvatars && typeof savedState.userAvatars === 'object' ? savedState.userAvatars : {}
     };
   } catch (error) {
     state = structuredClone(seedState);
-    state.userAvatars = {};
     window.setTimeout(() => toast('Saved preview data could not be read. Showing the original sample data.', true), 0);
   }
 
@@ -180,6 +175,7 @@
   let questionBankQuizId = 'all';
   let chartInstances = [];
   let timerInterval = null;
+  let notificationRefreshTimer = null;
   let monitorRefreshTimer = null;
   let monitorRequestGeneration = 0;
   let answerSaveTimer = null;
@@ -264,6 +260,9 @@
     'The exam security settings response did not include the fullscreen requirement.': 'ការឆ្លើយតបការកំណត់សុវត្ថិភាពការប្រឡងមិនបានបញ្ជាក់ថាតើត្រូវការពេញអេក្រង់ឬអត់ទេ។',
     'Activity monitoring could not report this browser event. Tell your teacher if this continues.': 'ការត្រួតពិនិត្យសកម្មភាពមិនអាចរាយការណ៍ព្រឹត្តិការណ៍កម្មវិធីរុករកនេះបានទេ។ សូមប្រាប់គ្រូ ប្រសិនបើបញ្ហានេះនៅតែបន្ត។',
     'The quiz was automatically submitted after reaching the configured activity limit.': 'កម្រងសំណួរត្រូវបានដាក់ស្នើដោយស្វ័យប្រវត្តិ បន្ទាប់ពីសកម្មភាពឈានដល់កម្រិតដែលបានកំណត់។',
+    'The quiz was automatically submitted because fullscreen was exited. This quiz cannot be retaken.': 'កម្រងសំណួរត្រូវបានដាក់ស្នើដោយស្វ័យប្រវត្តិ ព្រោះអ្នកបានចាកចេញពីពេញអេក្រង់។ អ្នកមិនអាចប្រឡងកម្រងសំណួរនេះម្ដងទៀតបានទេ។',
+    'This quiz was automatically submitted because fullscreen was exited. You cannot retake it.': 'កម្រងសំណួរនេះត្រូវបានដាក់ស្នើដោយស្វ័យប្រវត្តិ ព្រោះអ្នកបានចាកចេញពីពេញអេក្រង់។ អ្នកមិនអាចប្រឡងម្ដងទៀតបានទេ។',
+    'This quiz was automatically submitted after fullscreen was exited. You cannot retake it.': 'កម្រងសំណួរនេះត្រូវបានដាក់ស្នើដោយស្វ័យប្រវត្តិ បន្ទាប់ពីបានចាកចេញពីពេញអេក្រង់។ អ្នកមិនអាចប្រឡងម្ដងទៀតបានទេ។',
     'Questions in bank': 'សំណួរក្នុងបណ្ណាល័យ',
     'Recorded submissions': 'ការដាក់ស្នើដែលបានកត់ត្រា',
     'Assigned to your account': 'បានចាត់តាំងទៅគណនីរបស់អ្នក',
@@ -328,9 +327,12 @@
     'The new passwords do not match.': 'ពាក្យសម្ងាត់ថ្មីមិនត្រូវគ្នាទេ។',
     'Password form validated. Password changes require a connected authentication backend.': 'បានផ្ទៀងផ្ទាត់ទម្រង់ពាក្យសម្ងាត់។ ការប្តូរពាក្យសម្ងាត់ត្រូវការប្រព័ន្ធផ្ទៀងផ្ទាត់ដែលបានភ្ជាប់។',
     'Choose a PNG, JPEG, or WebP image.': 'ជ្រើសរើសរូបភាព PNG, JPEG ឬ WebP។',
-    'Choose an image smaller than 1 MB.': 'ជ្រើសរើសរូបភាពដែលមានទំហំតូចជាង 1 MB។',
+    'Choose an image smaller than 512 KB.': 'ជ្រើសរើសរូបភាពដែលមានទំហំតូចជាង 512 KB។',
+    'Choose a valid PNG, JPEG, or WebP profile photo.': 'សូមជ្រើសរើសរូបថតប្រវត្តិរូប PNG, JPEG ឬ WebP ត្រឹមត្រូវ។',
+    'The profile photo is invalid or exceeds 512 KB.': 'រូបថតប្រវត្តិរូបមិនត្រឹមត្រូវ ឬមានទំហំលើស 512 KB។',
+    'Profile photo saved to your account.': 'បានរក្សាទុករូបថតប្រវត្តិរូបក្នុងគណនីរបស់អ្នក។',
+    'Sign in to save your profile photo.': 'សូមចូលគណនីដើម្បីរក្សាទុករូបថតប្រវត្តិរូប។',
     'The image could not be read.': 'មិនអាចអានរូបភាពបានទេ។',
-    'A profile photo update could not be loaded.': 'មិនអាចផ្ទុកការធ្វើបច្ចុប្បន្នភាពរូបថតប្រវត្តិរូបបានទេ។',
     'There are no records to export.': 'មិនមានទិន្នន័យសម្រាប់នាំចេញទេ។',
     'CSV export downloaded.': 'បានទាញយកឯកសារ CSV។',
     'Sample data restored.': 'បានស្ដារទិន្នន័យគំរូ។',
@@ -355,13 +357,26 @@
     'Quiz duplicated as a draft.': 'បានចម្លងកម្រងសំណួរជាសេចក្តីព្រាង។',
     'Question deleted.': 'បានលុបសំណួរ។',
     'Profile updated.': 'បានធ្វើបច្ចុប្បន្នភាពប្រវត្តិរូប។',
-    'Profile photo updated in this browser.': 'បានធ្វើបច្ចុប្បន្នភាពរូបថតប្រវត្តិរូបក្នុងកម្មវិធីរុករកនេះ។',
     'Assessment notifications enabled.': 'បានបើកការជូនដំណឹងការវាយតម្លៃ។',
     'Assessment notifications disabled.': 'បានបិទការជូនដំណឹងការវាយតម្លៃ។',
     'Biology quiz opens soon': 'កម្រងសំណួរជីវវិទ្យានឹងបើកឆាប់ៗនេះ',
     'Cell Biology Essentials opens on December 18.': 'កម្រង Cell Biology Essentials នឹងបើកនៅថ្ងៃទី ១៨ ខែធ្នូ។',
     'Results are ready': 'លទ្ធផលរួចរាល់ហើយ',
     'Your Geometry results are available to review.': 'លទ្ធផលធរណីមាត្ររបស់អ្នកអាចពិនិត្យបានហើយ។',
+    'A quiz opens soon': 'កម្រងសំណួរនឹងបើកឆាប់ៗនេះ',
+    'A new quiz is available': 'មានកម្រងសំណួរថ្មី',
+    'Your quiz result is ready': 'លទ្ធផលកម្រងសំណួររបស់អ្នករួចរាល់ហើយ',
+    'A student submitted a quiz': 'សិស្សបានដាក់ស្នើកម្រងសំណួរ',
+    'A student joined your class': 'មានសិស្សចូលថ្នាក់របស់អ្នក',
+    'A class was created': 'បានបង្កើតថ្នាក់ថ្មី',
+    'A class was updated': 'បានធ្វើបច្ចុប្បន្នភាពថ្នាក់',
+    'A quiz was created': 'បានបង្កើតកម្រងសំណួរថ្មី',
+    'A quiz was updated': 'បានធ្វើបច្ចុប្បន្នភាពកម្រងសំណួរ',
+    'A new account was invited': 'បានអញ្ជើញគណនីថ្មី',
+    'A user account was updated': 'បានធ្វើបច្ចុប្បន្នភាពគណនីអ្នកប្រើ',
+    'A user account status changed': 'បានផ្លាស់ប្ដូរស្ថានភាពគណនីអ្នកប្រើ',
+    'A user account was removed': 'បានលុបគណនីអ្នកប្រើ',
+    'A student account was created': 'បានបង្កើតគណនីសិស្សថ្មី',
     'User added to the sample workspace.': 'បានបន្ថែមអ្នកប្រើប្រាស់ទៅប្រព័ន្ធគំរូ។',
     'Class updated.': 'បានធ្វើបច្ចុប្បន្នភាពថ្នាក់។',
     'Class created.': 'បានបង្កើតថ្នាក់។',
@@ -572,6 +587,7 @@
     'CLASS SUBJECTS': 'មុខវិជ្ជាក្នុងថ្នាក់',
     'Subject name (reuse a name to assign another teacher)': 'ឈ្មោះមុខវិជ្ជា (ប្រើឈ្មោះដដែល ដើម្បីចាត់តាំងគ្រូផ្សេងទៀត)',
     'Select a subject': 'ជ្រើសរើសមុខវិជ្ជា',
+    'Select a class first': 'សូមជ្រើសរើសថ្នាក់ជាមុនសិន',
     'No assigned subjects available': 'មិនមានមុខវិជ្ជាដែលបានចាត់តាំងទេ',
     'No active classes with assigned subjects': 'មិនមានថ្នាក់សកម្មដែលមានមុខវិជ្ជាបានចាត់តាំងទេ',
     'Create or join an active class with an assigned subject before creating a quiz.': 'សូមបង្កើត ឬចូលរួមថ្នាក់សកម្មដែលមានមុខវិជ្ជាបានចាត់តាំង មុនពេលបង្កើតកម្រងសំណួរ។',
@@ -601,6 +617,9 @@
     'Review question': 'ពិនិត្យសំណួរ',
     'Edit question': 'កែសម្រួលសំណួរ',
     'Delete question': 'លុបសំណួរ',
+    'Points for this question': 'ពិន្ទុសម្រាប់សំណួរនេះ',
+    'Each question adds its points to the quiz total.': 'ពិន្ទុសំណួរនីមួយៗនឹងត្រូវបូកជាពិន្ទុសរុបកម្រងសំណួរ។',
+    'Total is calculated from question points.': 'ពិន្ទុសរុបគណនាពីពិន្ទុសំណួរ។',
     'No questions in this quiz yet': 'មិនទាន់មានសំណួរក្នុងកម្រងនេះទេ',
     'Choose “Add questions” to start building it.': 'ជ្រើសរើស «បន្ថែមសំណួរ» ដើម្បីចាប់ផ្តើមបង្កើត។',
     'All my quizzes': 'កម្រងសំណួររបស់ខ្ញុំទាំងអស់',
@@ -927,8 +946,7 @@
   function persist() {
     try {
       localStorage.setItem(storageKey, JSON.stringify({
-        settings: { notifications: Boolean(state.settings.notifications) },
-        userAvatars: state.userAvatars || {}
+        settings: { notifications: Boolean(state.settings.notifications) }
       }));
     } catch (error) {
       toast('This browser could not save the preview changes. Check its storage settings.', true);
@@ -953,13 +971,13 @@
     return ({ pending_setup: 'Pending setup', active: 'Active', inactive: 'Inactive' })[value] || value;
   }
 
-  function mapApiUser(user) {
+  function mapApiUser(user, isAuthenticatedAccount = false) {
     return {
       ...user,
       role: displayRole(user.role),
       status: displayStatus(user.status),
       className: user.className || '—',
-      avatar: state.userAvatars?.[user.email] || user.avatar
+      avatar: isAuthenticatedAccount ? user.avatar : undefined
     };
   }
 
@@ -1051,7 +1069,7 @@
       className: quiz.class_name || '—',
       teacher: quiz.teacher_name || roles[role].name,
       duration: Number(quiz.duration_minutes) || 20,
-      marks: questions.reduce((total, question) => total + Number(question.points || 1), 0) || Number(quiz.question_count) || 0,
+      marks: Number(quiz.total_marks) || totalQuestionPoints(questions) || Number(quiz.question_count) || 0,
       questionCount: Number(quiz.question_count) || questions.length,
       questions,
       start: inputDateTime(quiz.start_at),
@@ -1084,7 +1102,11 @@
     } else {
       data = { pairs: question.pairs || [] };
     }
-    return { type: types[type], prompt: question.text, points: Number(question.points) || points || 1, data };
+    return { type: types[type], prompt: question.text, points: Number(question.points ?? points ?? 1), data };
+  }
+
+  function totalQuestionPoints(questions = []) {
+    return questions.reduce((total, question) => total + Number(question.points ?? 1), 0);
   }
 
   function apiQuizPayload(quiz) {
@@ -1111,25 +1133,27 @@
       shuffleQuestions: Boolean(quiz.shuffleQuestions),
       classId: assignedClass.id,
       classSubjectId: assignedSubject.id,
-      questions: (quiz.questions || []).map((question) => apiQuestion(question, Number(quiz.marks) / Math.max(quiz.questions.length, 1)))
+      questions: (quiz.questions || []).map((question) => apiQuestion(question, 1))
     };
   }
 
   function currentRoleAccount() {
-    return state.users.find((user) => user.id === roles[role].accountId) || authenticatedAccount;
+    return authenticatedAccount || state.users.find((user) => user.id === roles[role].accountId);
   }
 
   function avatarImageMarkup() {
     const account = currentRoleAccount();
-    const photo = account?.avatar || (role === 'student' ? state.profile.avatar : '');
-    return photo ? `<img class="avatar-image" src="${esc(photo)}" alt="" />` : esc(roles[role].initials);
+    const photo = account?.avatar;
+    return photo
+      ? `<img class="avatar-image" src="${esc(photo)}" data-fallback="${esc(initials(account?.name || roles[role].name))}" alt="" />`
+      : esc(initials(account?.name || roles[role].name));
   }
 
   function userAvatarMarkup(user) {
-    const matchesProfile = user.role === 'Student' &&
-      String(user.email || '').toLowerCase() === String(state.profile.email || '').toLowerCase();
-    const photo = user.avatar || state.userAvatars?.[user.email] || (matchesProfile ? state.profile.avatar : '');
-    return `<span class="mini-avatar">${photo ? `<img class="avatar-image" src="${esc(photo)}" alt="" />` : esc(initials(user.name))}</span>`;
+    const isCurrentUser = user.id === authenticatedAccount?.id;
+    const photo = isCurrentUser ? authenticatedAccount.avatar : '';
+    const fallback = initials(user.name);
+    return `<span class="mini-avatar">${photo ? `<img class="avatar-image" src="${esc(photo)}" data-fallback="${esc(fallback)}" alt="" />` : esc(fallback)}</span>`;
   }
 
   function toast(message, error = false) {
@@ -1173,6 +1197,8 @@
   }
 
   function render() {
+    const examActive = page === 'exam' && Boolean(exam);
+    setExamPresentation(examActive);
     updateDocumentTitle();
     renderNav();
     const active = activeNav();
@@ -1218,7 +1244,7 @@
     const target = document.querySelector('#notificationMenu');
     const badge = document.querySelector('#notificationBadge');
     const notifications = state.notifications.slice(0, 4);
-    const unreadCount = notifications.filter((item) => !item.read).length;
+    const unreadCount = state.notifications.filter((item) => !item.read).length;
     if (badge) {
       badge.hidden = unreadCount === 0;
       badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
@@ -1389,6 +1415,9 @@
   }
 
   function studentQuizStatus(quiz) {
+    if (role === 'student' && state.results.some((result) =>
+      result.quizId === quiz.id && result.fullscreenExitSubmitted
+    )) return 'Completed';
     const attemptsUsed = state.attemptCounts?.[quiz.id] ?? (state.completedIds.includes(quiz.id) ? 1 : 0);
     if (state.results.some((result) => result.quizId === quiz.id && result.status === 'In progress')) return 'In progress';
     if (role === 'student' && attemptsUsed >= (Number(quiz.maxAttempts) || 1)) return 'Completed';
@@ -1657,17 +1686,20 @@
       const response = await window.SafeQuizApi.post(`/api/classes/${encodeURIComponent(targetClass.id)}/email-invitations`, { emails });
       const results = response.invitations || [];
       const sent = results.filter((entry) => entry.status === 'sent').length;
+      const notSent = results.filter((entry) => entry.status !== 'sent').length;
       const needsCopy = results.filter((entry) => entry.inviteUrl);
       const resultRows = results.map((entry) => {
-        const statusText = entry.status === 'sent' ? 'Email sent' : entry.status === 'email_not_configured' ? 'Email not configured — copy the link' : 'Email could not be sent — copy the link';
+        const statusText = entry.status === 'sent'
+          ? 'Mail server accepted the email; use this link if it does not arrive.'
+          : entry.status === 'email_not_configured' ? 'Email not configured — share this link manually' : 'Email could not be sent — share this link manually';
         return `<div style="padding:12px 0;border-bottom:1px solid var(--border-color,#e5eee9)"><strong>${esc(entry.email)}</strong><p class="muted" style="margin:4px 0">${esc(statusText)}</p>${entry.inviteUrl ? `<div style="display:flex;gap:8px;align-items:center"><input class="field-control" type="text" readonly value="${esc(entry.inviteUrl)}" /><button class="btn-secondary" type="button" data-copy-class-invite="${esc(entry.inviteUrl)}">Copy</button></div>` : ''}</div>`;
       }).join('');
       document.querySelector('#dialogTitle').textContent = 'Student invitations';
       document.querySelector('#dialogEyebrow').textContent = 'INVITATIONS';
-      dialogBody.innerHTML = `<p>${sent} of ${results.length} invitation email(s) sent.${needsCopy.length ? ` ${needsCopy.length} link(s) need to be copied and shared manually.` : ''}</p><div>${resultRows}</div><p class="muted" style="margin-top:12px">Each invitation is for the specified email only and expires after 14 days. Students can create an account or sign in using that same email.</p>`;
+      dialogBody.innerHTML = `<p>${sent} of ${results.length} invitation email(s) accepted by the mail server.${needsCopy.length ? ` ${needsCopy.length} invitation link(s) are available to copy as a backup.` : ''}</p><div>${resultRows}</div><p class="muted" style="margin-top:12px">Each invitation is for the specified email only and expires after 14 days. Students can create an account or sign in using that same email.</p>`;
       dialogFooter.innerHTML = '<button class="btn-primary" type="button" data-dialog-close>Done</button>';
       dialogForm.onsubmit = (event) => event.preventDefault();
-      dialogFooter.onclick = async (event) => {
+      dialogBody.onclick = async (event) => {
         const button = event.target.closest('[data-copy-class-invite]');
         if (!button) return;
         try {
@@ -1677,8 +1709,8 @@
           toast('Could not copy this link. Select it and copy manually.', true);
         }
       };
-      if (needsCopy.length) toast('Some emails need SMTP setup. Copy their invitation links to share manually.', true);
-      else toast('Student invitation emails sent.');
+      if (notSent) toast('Some invitation emails were not accepted. Share their links manually.', true);
+      else toast('Invitation emails accepted by the mail server. Copy a link if it is not received.');
       return false;
     });
   }
@@ -1803,7 +1835,7 @@
     dialogFooter.onclick = null;
     document.querySelector('#dialogTitle').textContent = existing ? 'Edit question' : 'Add question';
     document.querySelector('#dialogEyebrow').textContent = 'QUESTION BANK';
-    dialogBody.innerHTML = `${quiz ? `<div class="question-builder-context"><strong>${esc(quiz.title)}</strong><span>${quiz.questions.length} questions in this quiz</span></div>` : `<label class="modal-label" for="questionQuiz">Quiz</label><select class="field-control" id="questionQuiz" name="quizId" required>${availableQuizzes.map((item) => `<option value="${esc(item.id)}" ${item.id === targetQuizId ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}</select>`}<span class="modal-label">Select Question Type</span><div class="question-type-grid" role="group" aria-label="Select question type">${questionTypes.map((item) => `<button class="question-type-option${item.value === selectedType ? ' active' : ''}" type="button" data-question-type="${esc(item.value)}" aria-pressed="${item.value === selectedType}"><i class="bi ${item.icon}" aria-hidden="true"></i><span>${item.label}</span></button>`).join('')}</div><label class="modal-label" for="questionText">Question text</label><textarea class="field-control" id="questionText" name="text" rows="2" maxlength="500" required placeholder="Write your question or instructions">${esc(existing?.text || '')}</textarea><div id="questionEditorFields"></div>`;
+    dialogBody.innerHTML = `${quiz ? `<div class="question-builder-context"><strong>${esc(quiz.title)}</strong><span>${quiz.questions.length} questions · ${totalQuestionPoints(quiz.questions)} total marks</span></div>` : `<label class="modal-label" for="questionQuiz">Quiz</label><select class="field-control" id="questionQuiz" name="quizId" required>${availableQuizzes.map((item) => `<option value="${esc(item.id)}" ${item.id === targetQuizId ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}</select>`}<span class="modal-label">Select Question Type</span><div class="question-type-grid" role="group" aria-label="Select question type">${questionTypes.map((item) => `<button class="question-type-option${item.value === selectedType ? ' active' : ''}" type="button" data-question-type="${esc(item.value)}" aria-pressed="${item.value === selectedType}"><i class="bi ${item.icon}" aria-hidden="true"></i><span>${item.label}</span></button>`).join('')}</div><label class="modal-label" for="questionText">Question text</label><textarea class="field-control" id="questionText" name="text" rows="2" maxlength="500" required placeholder="Write your question or instructions">${esc(existing?.text || '')}</textarea><div class="question-points-field"><label class="modal-label" for="questionPoints">Points for this question</label><input class="field-control" id="questionPoints" name="points" type="number" min="0.01" max="1000" step="0.01" required value="${Number(existing?.points ?? 1)}" /><small class="field-hint">Each question adds its points to the quiz total.</small></div><div id="questionEditorFields"></div>`;
     dialogFooter.innerHTML = existing
       ? '<button class="btn-secondary" type="button" data-dialog-close>Cancel</button><button class="btn-primary" type="submit" name="questionSaveMode" value="finish"><i class="bi bi-check2"></i> Save changes</button>'
       : `<button class="btn-secondary" type="button" data-dialog-close>Cancel</button><button class="btn-secondary" type="button" data-review-saved><i class="bi bi-list-ul"></i> Review saved (${initialQuiz?.questions.length || 0})</button><button class="btn-secondary" type="submit" name="questionSaveMode" value="continue"><i class="bi bi-plus-lg"></i> Save &amp; add another</button><button class="btn-primary" type="submit" name="questionSaveMode" value="finish"><i class="bi bi-eye"></i> Save &amp; review</button>`;
@@ -1845,7 +1877,12 @@
       }
 
       const text = String(formData.get('text') || '').trim();
-      let nextQuestion = { text, type: selectedType };
+      const points = Number(formData.get('points'));
+      if (!Number.isFinite(points) || points <= 0 || points > 1000) {
+        toast('Question points must be greater than 0 and no more than 1,000.', true);
+        return;
+      }
+      let nextQuestion = { text, type: selectedType, points };
       if (selectedType === 'Multiple choice' || selectedType === 'Multiple select') {
         const rawOptions = [0, 1, 2, 3].map((optionIndex) => String(formData.get(`option${optionIndex}`) || '').trim());
         let lastOption = rawOptions.length - 1;
@@ -1914,9 +1951,10 @@
       dialogFooter.querySelectorAll('button[type="submit"]').forEach((button) => { button.disabled = false; });
       if (!existing && event.submitter?.value === 'continue') {
         dialogBody.querySelector('#questionText').value = '';
+        dialogBody.querySelector('#questionPoints').value = '1';
         renderFields(null);
         const context = dialogBody.querySelector('.question-builder-context');
-        if (context) context.querySelector('span').textContent = `${targetQuiz.questions.length} questions in this quiz`;
+        if (context) context.querySelector('span').textContent = `${targetQuiz.questions.length} questions · ${targetQuiz.marks} total marks`;
         const reviewButton = dialogFooter.querySelector('[data-review-saved]');
         if (reviewButton) reviewButton.innerHTML = `<i class="bi bi-list-ul"></i> Review saved (${targetQuiz.questions.length})`;
         dialogBody.querySelector('#questionText').focus();
@@ -1964,7 +2002,7 @@
     document.querySelector('#dialogTitle').textContent = 'Review question';
     document.querySelector('#dialogEyebrow').textContent = `${esc(quiz.title)} · QUESTION ${index + 1}`;
     dialogBody.onclick = null;
-    dialogBody.innerHTML = `<span class="question-kind">${esc(questionTypeLabel(type))}</span><h3 class="question-preview-prompt">${esc(question.text)}</h3><div class="question-preview-content">${answerMarkup}</div>`;
+    dialogBody.innerHTML = `<span class="question-kind">${esc(questionTypeLabel(type))}</span><span class="question-kind">${Number(question.points ?? 1)} marks</span><h3 class="question-preview-prompt">${esc(question.text)}</h3><div class="question-preview-content">${answerMarkup}</div>`;
     dialogFooter.innerHTML = `<button class="btn-secondary" type="button" data-dialog-close>Close</button><button class="btn-primary" type="button" data-action="edit-question" data-quiz-id="${esc(quiz.id)}" data-index="${index}"><i class="bi bi-pencil"></i> Edit question</button>`;
     dialogFooter.onclick = (event) => {
       const button = event.target.closest('[data-action="edit-question"]');
@@ -2063,7 +2101,7 @@
     const action = canPublish
       ? '<button class="btn-primary" type="button" data-action="add-notification"><i class="bi bi-plus-lg"></i> New announcement</button>'
       : '';
-    content.innerHTML = `${heading('Notifications', 'Announcements and updates for your workspace.', action)}${panel('Recent notifications', 'Updates in your dashboard', `<div class="activity-list">${state.notifications.map((item) => `<div class="activity-item"><span class="activity-icon"><i class="bi bi-bell"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div><span class="activity-time">${esc(item.date)}</span></div>`).join('') || '<div class="empty-state">No notifications to display.</div>'}</div>`)}`;
+    content.innerHTML = `${heading('Notifications', 'Announcements and updates for your workspace.', action)}${panel('Recent notifications', 'Updates in your dashboard', `<div class="activity-list">${state.notifications.map((item) => `<div class="activity-item${item.read ? '' : ' unread'}"><span class="activity-icon"><i class="bi ${item.read ? 'bi-bell' : 'bi-bell-fill'}"></i></span><div class="activity-copy"><strong>${esc(item.title)}</strong><small>${esc(item.body)}</small></div><span class="activity-time">${esc(item.date)}</span></div>`).join('') || '<div class="empty-state">No notifications to display.</div>'}</div>`)}`;
   }
 
   function renderProfile() {
@@ -2191,6 +2229,7 @@
   function quizSubjectOptions(classId, selectedSubjectId = '') {
     const selectedClass = state.classes.find((item) => item.id === classId && item.status === 'Active');
     const subjects = selectedClass?.subjects || [];
+    if (!classId) return '<option value="" selected disabled>Select a class first</option>';
     if (!subjects.length) return '<option value="" selected disabled>No assigned subjects available</option>';
     return `<option value="" disabled ${selectedSubjectId ? '' : 'selected'}>Select a subject</option>${subjects.map((subject) => {
       const teacherNames = subject.teachers.map((teacher) => teacher.name).filter(Boolean);
@@ -2207,13 +2246,14 @@
     const selectedClass = state.classes.find((item) => item.id === classId && item.status === 'Active');
     const subjects = selectedClass?.subjects || [];
     subjectSelect.innerHTML = quizSubjectOptions(classId);
-    subjectSelect.disabled = !subjects.length;
+    subjectSelect.disabled = !classId || !subjects.length;
     subjectSelect.value = '';
   }
 
   function renderQuizForm(editId = null) {
     const quiz = editId ? state.quizzes.find((item) => item.id === editId) : null;
     const existing = quiz || { title: '', subject: '', classId: '', classSubjectId: '', className: '', duration: 20, marks: 5, passingScore: 50, maxAttempts: 1, shuffleQuestions: false, status: 'Draft', start: '', end: '' };
+    const totalMarks = totalQuestionPoints(existing.questions || []);
     const activeClasses = state.classes.filter((item) => item.status === 'Active' && item.subjects?.length);
     const selectedClassId = activeClasses.some((item) => item.id === existing.classId) ? existing.classId : '';
     const selectedClass = activeClasses.find((item) => item.id === selectedClassId);
@@ -2224,7 +2264,78 @@
     const classOptions = activeClasses.map((item) =>
       `<option value="${esc(item.id)}" ${item.id === selectedClassId ? 'selected' : ''}>${esc(item.name)}</option>`
     ).join('');
-    content.innerHTML = `${heading(quiz ? 'Edit quiz' : 'Create a quiz', 'Set up an assessment for your students.', '<button class="btn-secondary" type="button" data-page="quizzes"><i class="bi bi-arrow-left"></i> Back to quizzes</button>')}<form class="panel" id="quizForm" data-edit-id="${esc(editId || '')}"><header class="panel-header"><div><h2>Quiz details</h2><p>Quiz title, schedule, and questions are stored in the SafeQuiz backend.</p></div></header><div class="panel-body"><div class="row g-3"><div class="col-md-6"><label class="modal-label" for="quizTitle">Quiz title</label><input class="field-control" id="quizTitle" name="title" maxlength="100" required value="${esc(existing.title)}" placeholder="e.g. Algebra fundamentals" /></div><div class="col-md-6"><label class="modal-label" for="quizSubject">Subject</label><input class="field-control" id="quizSubject" name="subject" list="subjectOptions" maxlength="60" required value="${esc(existing.subject)}" placeholder="Choose or enter a subject" /><datalist id="subjectOptions">${subjectOptions.map((subject) => `<option value="${esc(subject)}"></option>`).join('')}</datalist></div><div class="col-md-6"><label class="modal-label" for="quizClass">Class</label><select class="field-control" id="quizClass" name="classId" required ${activeClasses.length ? '' : 'disabled'}><option value="" disabled ${selectedClassId ? '' : 'selected'}>${activeClasses.length ? 'Select a class' : 'No active classes available'}</option>${classOptions}</select>${activeClasses.length ? '' : '<small class="field-hint">Create or join an active class before creating a quiz.</small>'}</div><div class="col-md-3"><label class="modal-label" for="quizDuration">Duration (minutes)</label><input class="field-control" id="quizDuration" name="duration" type="number" min="1" max="240" required value="${existing.duration}" /></div><div class="col-md-3"><label class="modal-label" for="quizMarks">Total marks</label><input class="field-control" id="quizMarks" name="marks" type="number" min="1" max="1000" required value="${existing.marks}" /></div><div class="col-md-3"><label class="modal-label" for="passingScore">Passing score (%)</label><input class="field-control" id="passingScore" name="passingScore" type="number" min="0" max="100" required value="${Number(existing.passingScore) || 0}" /></div><div class="col-md-3"><label class="modal-label" for="maxAttempts">Maximum attempts</label><input class="field-control" id="maxAttempts" name="maxAttempts" type="number" min="1" max="5" required value="${Number(existing.maxAttempts) || 1}" /></div><div class="col-md-6"><label class="modal-label" for="quizStart">Start date &amp; time</label><input class="field-control" id="quizStart" name="start" type="datetime-local" value="${esc(existing.start)}" required /></div><div class="col-md-6"><label class="modal-label" for="quizEnd">End date &amp; time</label><input class="field-control" id="quizEnd" name="end" type="datetime-local" value="${esc(existing.end)}" required /></div><div class="col-12"><label class="modal-label" for="quizDescription">Description</label><textarea class="field-control" id="quizDescription" name="description" maxlength="500" placeholder="Add clear instructions for students.">${esc(existing.description || '')}</textarea></div><div class="col-md-6"><label class="modal-label" for="quizStatus">Status</label><select class="field-control" id="quizStatus" name="status"><option ${existing.status === 'Draft' ? 'selected' : ''}>Draft</option><option ${existing.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option><option ${existing.status === 'Available' ? 'selected' : ''}>Available</option></select></div><div class="col-md-6 setting-row"><label for="shuffleQuestions"><strong>Shuffle question order</strong><small>Use a different question order for each attempt.</small></label><input id="shuffleQuestions" name="shuffleQuestions" type="checkbox" class="switch" ${existing.shuffleQuestions ? 'checked' : ''} /></div></div><div class="dialog-footer" style="margin:16px -18px -17px"><button class="btn-secondary" type="button" data-page="quizzes">Cancel</button><button class="btn-primary" type="submit"><i class="bi bi-check2"></i> Save quiz</button></div></div></form>`;
+    const subjectDisabled = !selectedClass?.subjects.length;
+    content.innerHTML = `${heading(quiz ? 'Edit quiz' : 'Create a quiz', 'Set up an assessment for your students.', '<button class="btn-secondary" type="button" data-page="quizzes"><i class="bi bi-arrow-left"></i> Back to quizzes</button>')}
+      <form class="panel" id="quizForm" data-edit-id="${esc(editId || '')}">
+        <header class="panel-header"><div><h2>Quiz details</h2><p>Quiz title, schedule, and questions are stored in the SafeQuiz backend.</p></div></header>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="modal-label" for="quizTitle">Quiz title</label>
+              <input class="field-control" id="quizTitle" name="title" maxlength="100" required value="${esc(existing.title)}" placeholder="e.g. Algebra fundamentals" />
+            </div>
+            <div class="col-md-6">
+              <label class="modal-label" for="quizClass">Class</label>
+              <select class="field-control" id="quizClass" name="classId" required ${activeClasses.length ? '' : 'disabled'}>
+                <option value="" disabled ${selectedClassId ? '' : 'selected'}>${activeClasses.length ? 'Select a class' : 'No active classes available'}</option>
+                ${classOptions}
+              </select>
+              ${activeClasses.length ? '' : '<small class="field-hint">Create or join an active class before creating a quiz.</small>'}
+            </div>
+            <div class="col-md-6">
+              <label class="modal-label" for="quizSubject">Subject</label>
+              <select class="field-control" id="quizSubject" name="classSubjectId" required ${subjectDisabled ? 'disabled' : ''}>
+                ${quizSubjectOptions(selectedClassId, selectedSubjectId)}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="modal-label" for="quizDuration">Duration (minutes)</label>
+              <input class="field-control" id="quizDuration" name="duration" type="number" min="1" max="240" required value="${existing.duration}" />
+            </div>
+            <div class="col-md-3">
+              <label class="modal-label" for="quizMarks">Total marks</label>
+              <input class="field-control" id="quizMarks" name="marks" type="number" min="0" max="200000" step="0.01" readonly value="${totalMarks}" />
+              <small class="field-hint">Total is calculated from question points.</small>
+            </div>
+            <div class="col-md-3">
+              <label class="modal-label" for="passingScore">Passing score (%)</label>
+              <input class="field-control" id="passingScore" name="passingScore" type="number" min="0" max="100" required value="${Number(existing.passingScore) || 0}" />
+            </div>
+            <div class="col-md-3">
+              <label class="modal-label" for="maxAttempts">Maximum attempts</label>
+              <input class="field-control" id="maxAttempts" name="maxAttempts" type="number" min="1" max="5" required value="${Number(existing.maxAttempts) || 1}" />
+            </div>
+            <div class="col-md-6">
+              <label class="modal-label" for="quizStart">Start date &amp; time</label>
+              <input class="field-control" id="quizStart" name="start" type="datetime-local" value="${esc(existing.start)}" required />
+            </div>
+            <div class="col-md-6">
+              <label class="modal-label" for="quizEnd">End date &amp; time</label>
+              <input class="field-control" id="quizEnd" name="end" type="datetime-local" value="${esc(existing.end)}" required />
+            </div>
+            <div class="col-12">
+              <label class="modal-label" for="quizDescription">Description</label>
+              <textarea class="field-control" id="quizDescription" name="description" maxlength="500" placeholder="Add clear instructions for students.">${esc(existing.description || '')}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="modal-label" for="quizStatus">Status</label>
+              <select class="field-control" id="quizStatus" name="status">
+                <option ${existing.status === 'Draft' ? 'selected' : ''}>Draft</option>
+                <option ${existing.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option>
+                <option ${existing.status === 'Available' ? 'selected' : ''}>Available</option>
+              </select>
+            </div>
+            <div class="col-md-6 setting-row">
+              <label for="shuffleQuestions"><strong>Shuffle question order</strong><small>Use a different question order for each attempt.</small></label>
+              <input id="shuffleQuestions" name="shuffleQuestions" type="checkbox" class="switch" ${existing.shuffleQuestions ? 'checked' : ''} />
+            </div>
+          </div>
+          <div class="dialog-footer" style="margin:16px -18px -17px">
+            <button class="btn-secondary" type="button" data-page="quizzes">Cancel</button>
+            <button class="btn-primary" type="submit"><i class="bi bi-check2"></i> Save quiz</button>
+          </div>
+        </div>
+      </form>`;
   }
 
   function answerIsPresent(question, answer) {
@@ -2306,6 +2417,7 @@
 
   function renderExam() {
     if (!exam) return;
+    setExamPresentation(true);
     const quiz = state.quizzes.find((item) => item.id === exam.quizId);
     if (!quiz) return setPage('quizzes');
     const question = exam.questions[exam.index];
@@ -2346,7 +2458,7 @@
       return `<button type="button" class="question-number ${classes}" data-action="go-question" data-index="${index}" aria-label="Question ${index + 1}${isAnswered ? ', answered' : ', unanswered'}">${index + 1}</button>`;
     }).join('');
     document.querySelector('#currentPageLabel').textContent = 'Take examination';
-    content.innerHTML = `${heading('Examination in progress', 'Your answers are saved securely as you work.', '')}<div class="exam-shell"><section class="panel"><header class="exam-header"><div><h1>${esc(quiz.title)}</h1><p>${esc(quiz.subject)} · ${esc(roles[role].name)}</p></div><div class="timer-box${exam.seconds <= 60 ? ' warning' : ''}" id="examTimer"><i class="bi bi-stopwatch"></i><span>${formatTimer(exam.seconds)}</span></div></header><div class="question-panel"><div class="question-topline"><span>Question ${exam.index + 1} of ${exam.questions.length}</span><span>${question.points || quiz.marks / exam.questions.length} mark${Number(question.points || quiz.marks / exam.questions.length) === 1 ? '' : 's'}</span></div><div class="question-progress"><span style="width:${(answered / exam.questions.length) * 100}%"></span></div><span class="question-kind">${esc(questionTypeLabel(questionType))}</span><h2>${esc(question.text)}</h2><div class="answer-list">${responseMarkup}</div><div class="exam-controls"><div><button class="btn-secondary" type="button" data-action="previous-question" ${exam.index === 0 ? 'disabled' : ''}><i class="bi bi-arrow-left"></i> Previous</button><button class="btn-secondary" type="button" data-action="toggle-review"><i class="bi ${exam.review.includes(exam.index) ? 'bi-bookmark-check-fill' : 'bi-bookmark'}"></i> ${exam.review.includes(exam.index) ? 'Marked for review' : 'Mark for review'}</button><button class="btn-secondary" type="button" data-action="next-question" ${exam.index === exam.questions.length - 1 ? 'disabled' : ''}>Next <i class="bi bi-arrow-right"></i></button></div><button class="btn-primary" type="button" data-action="submit-exam"><i class="bi bi-send"></i> Submit quiz</button></div></div></section><aside class="panel exam-sidebar"><header class="panel-header"><div><h2>Question navigator</h2><p>${answered} answered · ${remaining} remaining</p></div></header><div class="panel-body"><div class="question-grid">${grid}</div><div class="legend"><span><i class="current" style="background:#065f46"></i>Current question</span><span><i class="answered"></i>Answered</span><span><i class="review"></i>Marked for review</span><span><i></i>Unanswered</span></div><div style="margin-top:16px"><span class="badge-status" id="examAnswerCount">${answered} / ${exam.questions.length} answered</span></div></div></aside></div>`;
+    content.innerHTML = `${heading('Examination in progress', 'Your answers are saved securely as you work.', '')}<div class="exam-shell notranslate" translate="no"><section class="panel"><header class="exam-header"><div><h1>${esc(quiz.title)}</h1><p>${esc(quiz.subject)} · ${esc(roles[role].name)}</p></div><div class="timer-box${exam.seconds <= 60 ? ' warning' : ''}" id="examTimer"><i class="bi bi-stopwatch"></i><span>${formatTimer(exam.seconds)}</span></div></header><div class="question-panel"><div class="question-topline"><span>Question ${exam.index + 1} of ${exam.questions.length}</span><span>${question.points || quiz.marks / exam.questions.length} mark${Number(question.points || quiz.marks / exam.questions.length) === 1 ? '' : 's'}</span></div><div class="question-progress"><span style="width:${(answered / exam.questions.length) * 100}%"></span></div><span class="question-kind">${esc(questionTypeLabel(questionType))}</span><h2>${esc(question.text)}</h2><div class="answer-list">${responseMarkup}</div><div class="exam-controls"><div><button class="btn-secondary" type="button" data-action="previous-question" ${exam.index === 0 ? 'disabled' : ''}><i class="bi bi-arrow-left"></i> Previous</button><button class="btn-secondary" type="button" data-action="toggle-review"><i class="bi ${exam.review.includes(exam.index) ? 'bi-bookmark-check-fill' : 'bi-bookmark'}"></i> ${exam.review.includes(exam.index) ? 'Marked for review' : 'Mark for review'}</button><button class="btn-secondary" type="button" data-action="next-question" ${exam.index === exam.questions.length - 1 ? 'disabled' : ''}>Next <i class="bi bi-arrow-right"></i></button></div><button class="btn-primary" type="button" data-action="submit-exam"><i class="bi bi-send"></i> Submit quiz</button></div></div></section><aside class="panel exam-sidebar"><header class="panel-header"><div><h2>Question navigator</h2><p>${answered} answered · ${remaining} remaining</p></div></header><div class="panel-body"><div class="question-grid">${grid}</div><div class="legend"><span><i class="current" style="background:#065f46"></i>Current question</span><span><i class="answered"></i>Answered</span><span><i class="review"></i>Marked for review</span><span><i></i>Unanswered</span></div><div style="margin-top:16px"><span class="badge-status" id="examAnswerCount">${answered} / ${exam.questions.length} answered</span></div></div></aside></div>`;
     const activityNotice = document.createElement('div');
     activityNotice.id = 'examActivityNotice';
     activityNotice.className = `exam-activity-notice${exam.violationCount ? ' has-violation' : ''}`;
@@ -2363,6 +2475,25 @@
       activityNotice.before(durationNotice);
     }
     translateTree(document.body);
+  }
+
+  function setExamPresentation(active) {
+    document.body.classList.toggle('exam-active', active);
+    if (active) {
+      content.setAttribute('translate', 'no');
+      content.classList.add('notranslate');
+      if (!document.querySelector('#examNoTranslate')) {
+        const meta = document.createElement('meta');
+        meta.id = 'examNoTranslate';
+        meta.name = 'google';
+        meta.content = 'notranslate';
+        document.head.append(meta);
+      }
+    } else {
+      content.removeAttribute('translate');
+      content.classList.remove('notranslate');
+      document.querySelector('#examNoTranslate')?.remove();
+    }
   }
 
   function formatTimer(seconds) {
@@ -2461,7 +2592,14 @@
   async function startQuiz(id) {
     const quiz = state.quizzes.find((item) => item.id === id);
     const attemptsUsed = state.attemptCounts?.[id] ?? (state.completedIds.includes(id) ? 1 : 0);
+    const fullscreenSubmitted = state.results.some((result) =>
+      result.quizId === id && result.fullscreenExitSubmitted
+    );
     const existingAttempt = state.results.find((result) => result.quizId === id && result.status === 'In progress');
+    if (fullscreenSubmitted) {
+      toast('This quiz was automatically submitted because fullscreen was exited. You cannot retake it.', true);
+      return;
+    }
     if (!quiz || (!existingAttempt && quiz.status !== 'Available') || !(quiz.questionCount || quiz.questions.length) ||
         (!existingAttempt && attemptsUsed >= (Number(quiz.maxAttempts) || 1))) {
       toast('This quiz is not available to start.', true);
@@ -2631,32 +2769,44 @@
     const scorePoints = Number(result.score) || 0;
     const total = Number(result.maximum) || 0;
     const score = total ? Math.round(scorePoints / total * 100) : 0;
-    const passingScore = quiz.passingScore === undefined ? 50 : Number(quiz.passingScore);
     state.results.unshift({
       id: result.attemptId,
       quizId: quiz.id,
       title: quiz.title,
       subject: quiz.subject,
       date: new Date().toISOString().slice(0, 10),
-      duration: `${Math.max(0, Math.round((Date.now() - activeExam.startedAt) / 60000))} min`,
+      duration: formatDurationSeconds((Date.now() - activeExam.startedAt) / 1000, currentLanguage),
       score,
       scorePoints,
       total,
       correct: scorePoints,
-      status: result.manualReviewNeeded ? 'Needs review' : score >= passingScore ? 'Passed' : 'Needs review'
+      status: 'Auto submitted',
+      fullscreenExitSubmitted: result.autoSubmitReason === 'fullscreen_exit'
     });
     state.attemptCounts[quiz.id] = (state.attemptCounts[quiz.id] || 0) + 1;
-    if (state.attemptCounts[quiz.id] >= (Number(quiz.maxAttempts) || 1)) state.completedIds.push(quiz.id);
+    if (result.autoSubmitReason === 'fullscreen_exit' ||
+        state.attemptCounts[quiz.id] >= (Number(quiz.maxAttempts) || 1)) {
+      state.completedIds.push(quiz.id);
+    }
     exam = null;
     page = 'results';
     render();
-    toast('The quiz was automatically submitted after reaching the configured activity limit.', true);
+    toast(result.autoSubmitReason === 'fullscreen_exit'
+      ? 'The quiz was automatically submitted because fullscreen was exited. This quiz cannot be retaken.'
+      : 'The quiz was automatically submitted after reaching the configured activity limit.', true);
   }
 
   function recordExamActivity(type, durationSeconds = 0, description = '') {
     const activeExam = exam;
     if (!activeExam) return;
     activeExam.monitoringQueue = activeExam.monitoringQueue.then(async () => {
+      if (type === 'fullscreen_exit') {
+        try {
+          await flushAttemptAnswers();
+        } catch (error) {
+          console.error('Could not save the latest answers before fullscreen auto-submit:', error);
+        }
+      }
       const response = await window.SafeQuizApi.post(
         `/api/exams/attempts/${encodeURIComponent(activeExam.attemptId)}/events`,
         { type, durationSeconds, ...(description ? { description } : {}) }
@@ -2670,7 +2820,12 @@
         updateExamActivityNotice(activeExam);
         toast(activeExam.monitorWarning, true);
       }
-      if (response.autoSubmitted) completeAutoSubmittedExam(activeExam, response.result);
+      if (response.autoSubmitted) {
+        completeAutoSubmittedExam(activeExam, {
+          ...response.result,
+          autoSubmitReason: response.autoSubmitReason
+        });
+      }
     }).catch((error) => {
       if (exam !== activeExam) return;
       if (!activeExam.monitoringErrorShown) {
@@ -2699,6 +2854,7 @@
   function blockExamClipboardAction(event) {
     if (!exam || !event.target.closest?.('.exam-shell')) return;
     event.preventDefault();
+    event.stopPropagation();
     const isPaste = event.type === 'paste';
     const description = event.type === 'cut' ? 'A cut action was attempted in the exam UI.' : '';
     recordExamActivity(isPaste ? 'paste_attempt' : 'copy_attempt', 0, description);
@@ -2718,7 +2874,6 @@
       }
       const { attemptId, status, score: scorePoints, maximum } = await window.SafeQuizApi.post(`/api/quizzes/attempts/${encodeURIComponent(exam.attemptId)}/submit`, {});
       const score = maximum ? Math.round(Number(scorePoints) / Number(maximum) * 100) : 0;
-      const elapsed = Math.max(0, Math.round((Date.now() - exam.startedAt) / 60000));
     const passingScore = quiz.passingScore === undefined ? 50 : Number(quiz.passingScore);
       const result = {
         id: attemptId,
@@ -2726,7 +2881,7 @@
         title: quiz.title,
         subject: quiz.subject,
         date: new Date().toISOString().slice(0, 10),
-        duration: `${elapsed} min`,
+        duration: formatDurationSeconds((Date.now() - exam.startedAt) / 1000, currentLanguage),
         score,
         scorePoints: Number(scorePoints),
         total: Number(maximum),
@@ -3013,7 +3168,7 @@
       title: values.title.trim(), subject: selectedSubject.subjectName,
       classId: selectedClass.id, classSubjectId: selectedSubject.id,
       className: selectedClass.name,
-      duration: Number(values.duration), marks: Number(values.marks), start: values.start, end: values.end,
+      duration: Number(values.duration), marks: current ? totalQuestionPoints(current.questions) : 0, start: values.start, end: values.end,
       description: values.description.trim(), status: values.status,
       passingScore: Number(values.passingScore), maxAttempts: Number(values.maxAttempts),
       shuffleQuestions: values.shuffleQuestions === 'on'
@@ -3047,7 +3202,7 @@
     const payload = apiQuizPayload(quiz);
     await window.SafeQuizApi.put(`/api/quizzes/${encodeURIComponent(quiz.id)}`, payload);
     quiz.questionCount = quiz.questions.length;
-    quiz.marks = payload.questions.reduce((total, question) => total + question.points, 0);
+    quiz.marks = totalQuestionPoints(payload.questions);
   }
 
   function downloadCsv(filename, rows) {
@@ -3244,15 +3399,11 @@
       return;
     }
     if (action === 'reset-data') {
-      if (!confirmAction('Reset the browser-only notification preference and profile photos? Server accounts, classes, quizzes, and results will not be changed.', 'កំណត់ចំណូលចិត្តការជូនដំណឹង និងរូបថតប្រវត្តិរូបក្នុងកម្មវិធីរុករកឡើងវិញឬទេ? គណនី ថ្នាក់ កម្រងសំណួរ និងលទ្ធផលនៅលើម៉ាស៊ីនមេនឹងមិនផ្លាស់ប្តូរទេ។')) return;
+      if (!confirmAction('Reset the browser-only notification preference? Server accounts, profile photos, classes, quizzes, and results will not be changed.', 'កំណត់ចំណូលចិត្តការជូនដំណឹងក្នុងកម្មវិធីរុករកឡើងវិញឬទេ? គណនី រូបថតប្រវត្តិរូប ថ្នាក់ កម្រងសំណួរ និងលទ្ធផលនៅលើម៉ាស៊ីនមេនឹងមិនផ្លាស់ប្តូរទេ។')) return;
       state.settings = structuredClone(seedState.settings);
-      state.userAvatars = {};
-      delete state.profile.avatar;
-      if (authenticatedAccount) delete authenticatedAccount.avatar;
-      state.users.forEach((user) => { delete user.avatar; });
       persist();
       render();
-      return toast('Browser-only notification preference and profile photos reset. Server data was not changed.');
+      return toast('Browser-only notification preference reset. Server data was not changed.');
     }
     if (action === 'edit-profile') {
       const account = currentRoleAccount();
@@ -3265,7 +3416,9 @@
         { name: 'email', label: 'Email address', type: 'email', value: profile.email, required: true }
       ], async (values) => {
         const { user } = await window.SafeQuizApi.patch('/api/auth/profile', values);
-        authenticatedAccount = mapApiUser(user);
+        const avatar = authenticatedAccount?.avatar;
+        authenticatedAccount = mapApiUser(user, true);
+        authenticatedAccount.avatar = avatar;
         if (role === 'student') {
           Object.assign(state.profile, { name: user.name, email: user.email });
         }
@@ -3309,15 +3462,7 @@
       { name: 'body', label: 'Message', type: 'textarea', rows: 5, maxlength: 10000, required: true }
     ], async (values) => {
       await window.SafeQuizApi.post('/api/announcements', values);
-      const { announcements } = await window.SafeQuizApi.get('/api/announcements');
-      state.notifications = announcements.map((item) => ({
-        id: item.id,
-        title: item.title,
-        body: item.body,
-        date: formatDate(item.created_at),
-        author: item.author_name,
-        read: item.id !== announcements[0]?.id
-      }));
+      await refreshNotifications();
       render();
       toast('Announcement published to your school.');
     });
@@ -3328,6 +3473,12 @@
     if (event.target.id === 'tableSearch') { searchTerm = event.target.value; currentPage = 1; drawRows(tableRows); }
     if (exam && event.target.name === 'answer') updateExamAnswer(event.target);
   });
+
+  document.addEventListener('error', (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.classList.contains('avatar-image')) return;
+    image.replaceWith(document.createTextNode(image.dataset.fallback || ''));
+  }, true);
 
   content.addEventListener('change', (event) => {
     if (event.target.id === 'quizClass') updateQuizSubjectOptions(event.target.value);
@@ -3358,17 +3509,18 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return toast('Choose a PNG, JPEG, or WebP image.', true);
-      if (file.size > 1024 * 1024) return toast('Choose an image smaller than 1 MB.', true);
+      if (file.size > 512 * 1024) return toast('Choose an image smaller than 512 KB.', true);
+      if (!authenticatedAccount) return toast('Sign in to save your profile photo.', true);
       const reader = new FileReader();
-      reader.addEventListener('load', () => {
-        const avatar = String(reader.result);
-        if (role === 'student') state.profile.avatar = avatar;
-        const account = currentRoleAccount();
-        if (account) {
-          account.avatar = avatar;
-          state.userAvatars[account.email] = avatar;
+      reader.addEventListener('load', async () => {
+        try {
+          const { avatar } = await window.SafeQuizApi.post('/api/auth/profile-photo', { photo: String(reader.result) });
+          authenticatedAccount.avatar = avatar;
+          render();
+          toast('Profile photo saved to your account.');
+        } catch (error) {
+          toast(error.message || 'The profile photo could not be saved.', true);
         }
-        persist(); render(); toast('Profile photo updated in this browser.');
       });
       reader.addEventListener('error', () => toast('The image could not be read.', true));
       reader.readAsDataURL(file);
@@ -3447,12 +3599,17 @@
     menu.hidden = !menu.hidden;
     document.querySelector('#notificationButton').setAttribute('aria-expanded', String(!menu.hidden));
   });
-  document.querySelector('#notificationMenu').addEventListener('click', (event) => {
+  document.querySelector('#notificationMenu').addEventListener('click', async (event) => {
     const markRead = event.target.closest('[data-action="mark-notifications-read"]');
     if (markRead) {
-      state.notifications.forEach((item) => { item.read = true; });
-      persist();
-      renderNotificationMenu();
+      try {
+        await window.SafeQuizApi.post('/api/notifications/read', {});
+        state.notifications.forEach((item) => { item.read = true; });
+        renderNotificationMenu();
+        if (page === 'notifications') renderNotifications();
+      } catch (error) {
+        toast(error.message || 'Notifications could not be marked as read.', true);
+      }
       return;
     }
     const button = event.target.closest('[data-page]');
@@ -3494,55 +3651,34 @@
   ['copy', 'cut', 'paste'].forEach((type) =>
     content.addEventListener(type, blockExamClipboardAction, true)
   );
+  ['contextmenu', 'selectstart'].forEach((type) => content.addEventListener(type, (event) => {
+    if (!exam || !event.target.closest?.('.exam-shell')) return;
+    event.preventDefault();
+  }, true));
   window.addEventListener('keydown', (event) => {
     if (!exam) return;
     const key = event.key.toLowerCase();
+    const modifierKey = event.ctrlKey || event.metaKey;
+    const pasteShortcut = (modifierKey && key === 'v') || (event.shiftKey && key === 'insert');
+    const copyShortcut = (modifierKey && ['c', 'x'].includes(key)) || (modifierKey && key === 'insert');
+    if (pasteShortcut || copyShortcut) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (Date.now() - exam.lastShortcutReportedAt >= 1000) {
+        exam.lastShortcutReportedAt = Date.now();
+        recordExamActivity(pasteShortcut ? 'paste_attempt' : 'copy_attempt');
+      }
+      return;
+    }
     const browserShortcut = key === 'f12' ||
-      ((event.ctrlKey || event.metaKey) && ['p', 's', 'u'].includes(key));
-    if (!browserShortcut || Date.now() - exam.lastShortcutReportedAt < 1000) return;
+      (modifierKey && ['p', 's', 'u'].includes(key)) ||
+      (modifierKey && event.shiftKey && ['i', 'j', 'c'].includes(key));
+    if (!browserShortcut) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (Date.now() - exam.lastShortcutReportedAt < 1000) return;
     exam.lastShortcutReportedAt = Date.now();
     recordExamActivity('shortcut_attempt');
-  });
-  window.addEventListener('storage', (event) => {
-    if (event.key !== storageKey || !event.newValue) return;
-    try {
-      const updated = JSON.parse(event.newValue);
-      let avatarChanged = false;
-      if (updated.profile && typeof updated.profile === 'object') {
-        const avatar = updated.profile.avatar || '';
-        if ((state.profile.avatar || '') !== avatar) {
-          if (avatar) state.profile.avatar = avatar;
-          else delete state.profile.avatar;
-          avatarChanged = true;
-        }
-      }
-      if (updated.userAvatars && typeof updated.userAvatars === 'object') {
-        state.userAvatars = updated.userAvatars;
-        if (role === 'student' && authenticatedAccount) {
-          const avatar = state.userAvatars[authenticatedAccount.email] || '';
-          if ((state.profile.avatar || '') !== avatar) {
-            if (avatar) state.profile.avatar = avatar;
-            else delete state.profile.avatar;
-            avatarChanged = true;
-          }
-        }
-        state.users.forEach((user) => {
-          const avatar = state.userAvatars[user.email] || '';
-          if ((user.avatar || '') === avatar) return;
-          if (avatar) user.avatar = avatar;
-          else delete user.avatar;
-          avatarChanged = true;
-        });
-      }
-      if (!avatarChanged) return;
-      if (page === 'profile') render();
-      else {
-        document.querySelector('#topAvatar').innerHTML = avatarImageMarkup();
-        if (['students', 'teachers', 'users', 'submissions', 'classmates'].includes(page)) render();
-      }
-    } catch (error) {
-      toast('A profile photo update could not be loaded.', true);
-    }
   });
   const sharedTheme = localStorage.getItem('safe-online-theme');
   const shouldUseDarkTheme = sharedTheme ? sharedTheme === 'dark' : localStorage.getItem('safeQuizDemoDark') === 'true';
@@ -3555,9 +3691,24 @@
   document.documentElement.lang = currentLanguage;
   document.body.style.fontFamily = currentLanguage === 'km' ? '"Noto Sans Khmer", "Inter", system-ui, sans-serif' : '"Inter", "Noto Sans Khmer", system-ui, sans-serif';
 
+  async function refreshNotifications() {
+    const { notifications } = await window.SafeQuizApi.get('/api/notifications');
+    state.notifications = notifications.map((item) => ({
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      body: item.body,
+      date: formatDate(item.created_at),
+      read: Boolean(item.read_at)
+    }));
+    renderNotificationMenu();
+    if (page === 'notifications') renderNotifications();
+  }
+
   async function bootstrapDashboard() {
+    content.innerHTML = '<div class="empty-state" role="status"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><strong>Loading your dashboard</strong></div>';
     try {
-      const { user, schools } = await window.SafeQuizApi.get('/api/auth/me');
+      const { user } = await window.SafeQuizApi.get('/api/auth/me');
       if (user.role !== role) {
         const destinations = {
           student: '/dashboard.html',
@@ -3570,7 +3721,7 @@
       }
 
       if (role === 'platform_admin') {
-        authenticatedAccount = mapApiUser(user);
+        authenticatedAccount = mapApiUser(user, true);
         roles[role].accountId = user.id;
         roles[role].name = user.name;
         roles[role].initials = initials(user.name);
@@ -3579,62 +3730,7 @@
         return;
       }
 
-      if (schools.length > 1 || user.role === 'admin') {
-        const label = document.createElement('label');
-        label.className = 'language-select';
-        label.setAttribute('aria-label', 'Active school');
-        const icon = document.createElement('i');
-        icon.className = 'bi bi-building';
-        const select = document.createElement('select');
-        select.setAttribute('aria-label', 'Active school');
-        schools.forEach((school) => {
-          const option = document.createElement('option');
-          option.value = school.schoolId;
-          option.textContent = school.schoolName;
-          select.append(option);
-        });
-        if (user.role === 'admin') {
-          const createOption = document.createElement('option');
-          createOption.value = '__create_school__';
-          createOption.textContent = '+ Create school';
-          select.append(createOption);
-        }
-        select.value = user.schoolId;
-        select.addEventListener('change', async () => {
-          if (select.value === '__create_school__') {
-            const name = window.prompt('Enter the new school name:');
-            if (!name || !name.trim()) {
-              select.value = user.schoolId;
-              return;
-            }
-            try {
-              await window.SafeQuizApi.post('/api/admin/schools', { name: name.trim() });
-              window.location.reload();
-            } catch (error) {
-              select.value = user.schoolId;
-              toast(error.message || 'Could not create the school.', true);
-            }
-            return;
-          }
-          try {
-            const { user: switchedUser } = await window.SafeQuizApi.post('/api/auth/switch-school', { schoolId: select.value });
-            const destinations = {
-              student: '/dashboard.html',
-              teacher: '/teacher-dashboard.html',
-              admin: '/admin-dashboard.html',
-              platform_admin: '/platform-dashboard.html'
-            };
-            window.location.assign(destinations[switchedUser.role] || '/auth/login.html');
-          } catch (error) {
-            select.value = user.schoolId;
-            toast(error.message || 'Could not switch schools.', true);
-          }
-        });
-        label.append(icon, select);
-        document.querySelector('.topbar-actions').prepend(label);
-      }
-
-      authenticatedAccount = mapApiUser(user);
+      authenticatedAccount = mapApiUser(user, true);
       roles[role].accountId = user.id;
       roles[role].name = user.name;
       roles[role].initials = initials(user.name);
@@ -3642,8 +3738,6 @@
         state.profile.name = user.name;
         state.profile.email = user.email;
         state.profile.studentId = user.id;
-        if (state.userAvatars[user.email]) state.profile.avatar = state.userAvatars[user.email];
-        else delete state.profile.avatar;
       } else if (!state.users.some((item) => item.id === user.id)) {
         state.users.unshift(mapApiUser(user));
       }
@@ -3661,15 +3755,7 @@
       const { quizzes } = await window.SafeQuizApi.get(`/api/quizzes${role === 'student' ? '' : '?includeQuestions=1'}`);
       state.quizzes = quizzes.map(mapApiQuiz);
       const { results } = await window.SafeQuizApi.get('/api/quizzes/results');
-      const { announcements } = await window.SafeQuizApi.get('/api/announcements');
-      state.notifications = announcements.map((item) => ({
-        id: item.id,
-        title: item.title,
-        body: item.body,
-        date: formatDate(item.created_at),
-        author: item.author_name,
-        read: true
-      }));
+      await refreshNotifications();
       state.results = results.map((result) => {
         const scorePoints = Number(result.score) || 0;
         const maxScore = Number(result.max_score) || 0;
@@ -3684,35 +3770,48 @@
           studentId: result.student_id,
           studentEmail: result.student_email,
           date: String(result.submitted_at || result.started_at || '').slice(0, 10),
-          duration: result.submitted_at && result.started_at
-            ? `${Math.max(0, Math.round((new Date(result.submitted_at) - new Date(result.started_at)) / 60000))} min`
-            : '—',
+          duration: result.duration_seconds !== undefined && result.duration_seconds !== null
+            ? formatDurationSeconds(result.duration_seconds, currentLanguage)
+            : result.submitted_at && result.started_at
+              ? formatDurationSeconds((new Date(result.submitted_at) - new Date(result.started_at)) / 1000, currentLanguage)
+              : '—',
           score,
           scorePoints,
           total: maxScore,
           correct: scorePoints,
-          status: result.status === 'submitted'
-            ? (score >= (quiz?.passingScore ?? 50) ? 'Passed' : 'Needs review')
-            : result.status === 'expired' ? 'Expired' : 'In progress'
+          fullscreenExitSubmitted: Boolean(result.fullscreen_exit_submitted),
+          status: result.exam_session_status === 'auto_submitted'
+            ? 'Auto submitted'
+            : result.status === 'submitted'
+              ? (score >= (quiz?.passingScore ?? 50) ? 'Passed' : 'Needs review')
+              : result.status === 'expired' ? 'Expired' : 'In progress'
         };
       });
       state.attemptCounts = state.results.reduce((counts, result) => {
         counts[result.quizId] = (counts[result.quizId] || 0) + 1;
         return counts;
       }, {});
-      state.completedIds = [...new Set(state.results.filter((result) => ['Passed', 'Needs review', 'Expired'].includes(result.status)).map((result) => result.quizId))];
+      state.completedIds = [...new Set(state.results.filter((result) =>
+        ['Passed', 'Needs review', 'Expired'].includes(result.status) || result.fullscreenExitSubmitted
+      ).map((result) => result.quizId))];
       render();
+      if (notificationRefreshTimer) window.clearInterval(notificationRefreshTimer);
+      notificationRefreshTimer = window.setInterval(async () => {
+        try {
+          await refreshNotifications();
+        } catch (error) {
+          console.error('Could not refresh notifications:', error);
+        }
+      }, 30000);
     } catch (error) {
-      console.error(error);
       if (error.status === 401) {
         window.location.assign('/auth/login.html');
         return;
       }
-      render();
-      toast(error.message || 'Live dashboard data could not be loaded. Showing preview data.', true);
+      content.innerHTML = `<div class="empty-state" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><strong>Live dashboard data could not be loaded</strong><p>${esc(error.message || 'Check your connection and try again.')}</p><button class="btn-primary" id="retryDashboardButton" type="button">Try again</button></div>`;
+      content.querySelector('#retryDashboardButton').addEventListener('click', bootstrapDashboard, { once: true });
     }
   }
 
-  render();
   bootstrapDashboard();
 })();

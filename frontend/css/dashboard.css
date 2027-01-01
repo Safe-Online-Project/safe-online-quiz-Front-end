@@ -75,8 +75,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .theme-toggle { width: 35px; height: 35px; border: 0; background: transparent; }
 .topbar-divider { width: 1px; height: 30px; background: var(--line); }
 .profile-button { display: flex; align-items: center; gap: 9px; padding: 2px 0; border: 0; color: var(--text); background: transparent; text-align: left; }
-.avatar { display: inline-grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 50%; color: #065f46; background: #d1fae5; font-size: 11px; font-weight: 800; }
-.avatar-image { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.avatar { display: inline-grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; overflow: hidden; border-radius: 50%; color: #065f46; background: #d1fae5; font-size: 11px; font-weight: 800; }
+.avatar-image { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center; }
 .profile-copy { display: flex; flex-direction: column; line-height: 1.35; }
 .profile-copy strong { font-size: 12px; }
 .profile-copy small { color: var(--muted); font-size: 9px; }
@@ -259,6 +259,24 @@ span.notification-dot:not([hidden]) { top: -5px; right: -5px; width: auto; min-w
 .exam-monitor-panel { overflow: hidden; }
 .exam-monitor-panel .table-toolbar { min-height: 48px; }
 .exam-shell { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; }
+body.exam-active { overflow: hidden; }
+body.exam-active .skip-link,
+body.exam-active .sidebar,
+body.exam-active .sidebar-backdrop,
+body.exam-active .topbar,
+body.exam-active .page-content > .page-heading,
+body.exam-active .page-content > .exam-activity-notice,
+body.exam-active .page-content > .exam-duration-notice,
+body.exam-active .toast-region { display: none !important; }
+body.exam-active .main-shell { min-height: 100vh; margin-left: 0; }
+body.exam-active .page-content { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 0; }
+body.exam-active .exam-shell { min-height: 100vh; align-items: stretch; gap: 12px; padding: 16px; }
+body.exam-active .exam-shell > .panel { min-width: 0; margin: 0; }
+body.exam-active .exam-shell,
+body.exam-active .exam-shell * { -webkit-user-select: none; user-select: none; }
+body.exam-active .exam-shell input,
+body.exam-active .exam-shell textarea,
+body.exam-active .exam-shell select { -webkit-user-select: text; user-select: text; }
 .exam-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 18px; }
 .exam-header h1 { margin: 0 0 3px; font-size: 16px; }
 .exam-header p { margin: 0; color: var(--muted); font-size: 10px; }
@@ -296,6 +314,9 @@ span.notification-dot:not([hidden]) { top: -5px; right: -5px; width: auto; min-w
 .question-builder-context { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--page); }
 .question-builder-context strong { color: var(--text); font-size: 11px; }
 .question-builder-context span { color: var(--muted); font-size: 9px; }
+.question-points-field { max-width: 180px; }
+.question-points-field .field-control { margin-bottom: 3px; }
+#quizMarks[readonly] { color: var(--muted); background: var(--page); }
 .question-preview-prompt { margin: 5px 0 16px; font-size: 15px; line-height: 1.5; }
 .question-preview-options { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .question-preview-options li, .question-preview-answer, .question-preview-pairs > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 11px; }
@@ -962,14 +983,6 @@ body[data-dashboard-role="admin"] .dialog-frame {
 }
 
 @media (min-width: 1001px) {
-  body[data-dashboard-role="admin"] .global-search-wrap {
-    position: fixed;
-    z-index: 22;
-    top: 16px;
-    left: calc(50% + (var(--admin-sidebar-width) / 2));
-    transform: translateX(-50%);
-  }
-
   body[data-dashboard-role="admin"] .global-search-results {
     right: auto;
     left: 0;

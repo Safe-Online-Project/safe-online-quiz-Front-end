@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/dashboard.css" />
 </head>
 <body data-dashboard-role="student">
+  <a class="skip-link" href="#pageContent">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Dashboard navigation">
       <a class="sidebar-brand" href="index.html">
@@ -70,7 +71,7 @@
           </div>
         </div>
       </header>
-      <section class="page-content" id="pageContent" aria-live="polite"></section>
+      <section class="page-content" id="pageContent" tabindex="-1" aria-live="polite"></section>
     </main>
   </div>
 
@@ -86,7 +87,6 @@
   </dialog>
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script type="module" src="js/api.js"></script>
   <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

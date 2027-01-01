@@ -1,3 +1,5 @@
+import '../api.js';
+
 const setPasswordForm = document.getElementById('setPasswordForm');
 const newPasswordInput = document.getElementById('newPassword');
 const confirmNewPasswordInput = document.getElementById('confirmNewPassword');

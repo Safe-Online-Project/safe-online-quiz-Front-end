@@ -1,3 +1,5 @@
+import '../api.js';
+
 const forgotPasswordForm = document.getElementById('forgotPasswordForm');
 const recoveryEmailInput = document.getElementById('recoveryEmail');
 const recoveryEmailError = document.getElementById('recoveryEmailError');

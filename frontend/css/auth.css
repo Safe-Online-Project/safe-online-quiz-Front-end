@@ -138,6 +138,23 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 @media (max-height: 760px) {
+  html.login-document {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  html.login-document body {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  html.login-document .page-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  html.login-document .main-content { flex: 1 0 auto; }
   .page-shell { padding-top: 14px; padding-bottom: 12px; }
   .main-content,
   .forgot-main { padding-top: 8px; padding-bottom: 8px; }
@@ -519,6 +536,24 @@ html[data-theme="dark"] .back-to-signin { color: #65d8ac; }
   .page-shell { padding-top: 34px; padding-bottom: 28px; }
   .login-card { transform: translateY(-3px); }
 }
+
+html.register-document {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+html.register-document body {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+html.register-document .page-shell {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+html.register-document .register-main { flex: 1 0 auto; }
 
 @media (max-width: 600px) {
   .page-shell { height: 100dvh; min-height: 0; padding: 18px 18px 16px; }

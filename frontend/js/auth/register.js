@@ -1,3 +1,5 @@
+import '../api.js';
+
 const registerForm = document.getElementById('registerForm');
 const fullNameInput = document.getElementById('fullName');
 const invitationCodeInput = document.getElementById('invitationCode');
