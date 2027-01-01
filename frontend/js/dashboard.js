@@ -1587,6 +1587,45 @@ import { formatDurationSeconds } from './attempt-duration.js';
     tablePage(role === 'admin' ? 'Class management' : 'My classes', 'Create a class, add student details, and automatically email each student a secure join link.', ['CLASS', 'SUBJECT', 'TEACHER', 'STUDENTS', 'ACADEMIC YEAR', 'STATUS', 'ACTIONS'], rows, { actions: '<button class="btn-primary" type="button" data-action="add-class"><i class="bi bi-plus-lg"></i> Add class</button>' });
   }
 
+  function showStudentInvitation(response, values) {
+    const invitation = response.invitation || {};
+    const emailSent = invitation.status === 'sent';
+    document.querySelector('#dialogTitle').textContent = emailSent ? 'Invitation email sent' : 'Student added — share the join link';
+    document.querySelector('#dialogEyebrow').textContent = 'STUDENT INVITATION';
+    const fallbackLink = invitation.inviteUrl
+      ? `<label class="modal-label" for="newStudentInviteLink">Student join link</label><div style="display:flex;gap:8px;align-items:center"><input class="field-control" id="newStudentInviteLink" type="text" readonly value="${esc(invitation.inviteUrl)}" /><button class="btn-secondary" type="button" data-copy-new-student-invite>Copy</button></div>`
+      : '';
+    const accountMessage = response.student?.status === 'pending_setup'
+      ? 'A pending student account was created. The student must open the link, set a password, and join the class.'
+      : 'This email already belongs to a student account. The student can sign in with that email and join the class.';
+    dialog.classList.add('invitation-dialog');
+    dialogBody.innerHTML = `
+      <div class="invitation-success-message">
+        <span class="invitation-success-icon"><i class="bi bi-person-check"></i></span>
+        <div><strong>${esc(response.student?.name || values.name)}</strong><small>${esc(response.student?.email || values.email)}</small></div>
+      </div>
+      <p class="invitation-description">${emailSent ? 'The invitation email was sent successfully.' : invitation.status === 'email_failed' ? 'The email could not be sent because the mail server rejected it.' : 'Email delivery is not configured yet.'} ${esc(accountMessage)}</p>
+      ${fallbackLink ? `<div class="invitation-link-card">${fallbackLink}</div>` : ''}
+      <p class="invitation-expiry"><i class="bi bi-clock"></i> The secure link expires in 14 days and can only be used by this email address.</p>`;
+    dialogFooter.innerHTML = '<button class="btn-primary" type="button" data-dialog-close>Done</button>';
+    dialogForm.onsubmit = (event) => event.preventDefault();
+    dialogFooter.onclick = async (event) => {
+      const copyButton = event.target.closest('[data-copy-new-student-invite]');
+      if (copyButton) {
+        const input = dialogBody.querySelector('#newStudentInviteLink');
+        try {
+          await navigator.clipboard.writeText(input.value);
+          toast('Student join link copied.');
+        } catch (error) {
+          input.select();
+          toast('Select the join link and copy it manually.', true);
+        }
+        return;
+      }
+      if (event.target.closest('[data-dialog-close]')) dialog.close();
+    };
+  }
+
   function addStudentToClass(classId) {
     const item = state.classes.find((entry) => entry.id === classId);
     if (!item) return toast('Class not found.', true);
@@ -1598,44 +1637,7 @@ import { formatDurationSeconds } from './attempt-duration.js';
         name: values.name,
         email: values.email
       });
-      const invitation = response.invitation || {};
-      const emailSent = invitation.status === 'sent';
-      document.querySelector('#dialogTitle').textContent = emailSent ? 'Invitation email sent' : 'Student added — share the join link';
-      document.querySelector('#dialogEyebrow').textContent = 'STUDENT INVITATION';
-      const fallbackLink = invitation.inviteUrl
-        ? `<label class="modal-label" for="newStudentInviteLink">Student join link</label><div style="display:flex;gap:8px;align-items:center"><input class="field-control" id="newStudentInviteLink" type="text" readonly value="${esc(invitation.inviteUrl)}" /><button class="btn-secondary" type="button" data-copy-new-student-invite>Copy</button></div>`
-        : '';
-      const accountMessage = response.student?.status === 'pending_setup'
-        ? 'A pending student account was created. The student must open the link, set a password, and join the class.'
-        : 'This email already belongs to a student account. The student can sign in with that email and join the class.';
-      dialog.classList.add('invitation-dialog');
-      dialogBody.innerHTML = `
-        <div class="invitation-success-message">
-          <span class="invitation-success-icon"><i class="bi bi-person-check"></i></span>
-          <div><strong>${esc(response.student?.name || values.name)}</strong><small>${esc(response.student?.email || values.email)}</small></div>
-        </div>
-        <p class="invitation-description">${emailSent ? 'The invitation email was sent successfully.' : invitation.status === 'email_failed' ? 'The email could not be sent because the mail server rejected it.' : 'Email delivery is not configured yet.'} ${esc(accountMessage)}</p>
-        ${fallbackLink ? `<div class="invitation-link-card">${fallbackLink}</div>` : ''}
-        <p class="invitation-expiry"><i class="bi bi-clock"></i> The secure link expires in 14 days and can only be used by this email address.</p>`;
-      dialogFooter.innerHTML = '<button class="btn-primary" type="button" data-dialog-close>Done</button>';
-      dialogForm.onsubmit = (event) => event.preventDefault();
-      dialogFooter.onclick = async (event) => {
-        const copyButton = event.target.closest('[data-copy-new-student-invite]');
-        if (copyButton) {
-          const input = dialogBody.querySelector('#newStudentInviteLink');
-          try {
-            await navigator.clipboard.writeText(input.value);
-            toast('Student join link copied.');
-          } catch (error) {
-            input.select();
-            toast('Select the join link and copy it manually.', true);
-          }
-          return;
-        }
-        if (event.target.closest('[data-dialog-close]')) dialog.close();
-      };
-      if (emailSent) toast('Student added and invitation email sent.');
-      else toast('Student record created. Configure SMTP or copy the join link to share it.', true);
+      showStudentInvitation(response, values);
       return false;
     });
   }
@@ -2960,6 +2962,44 @@ import { formatDurationSeconds } from './attempt-duration.js';
   }
 
   function addUser() {
+    if (role === 'teacher') {
+      const activeClasses = state.classes.filter((item) => item.status === 'Active');
+      openDialog('Add student', 'STUDENT MANAGEMENT', [
+        { name: 'name', label: 'Student full name', required: true, maxlength: 120, placeholder: 'Student full name' },
+        { name: 'email', label: 'Student email address', type: 'email', required: true, maxlength: 254, placeholder: 'student@example.com' },
+        {
+          name: 'classId',
+          label: 'Class',
+          type: 'select',
+          value: activeClasses[0]?.id || '',
+          required: true,
+          options: activeClasses.length
+            ? activeClasses.map((item) => ({ value: item.id, label: item.name }))
+            : [{ value: '', label: 'No active classes available' }]
+        }
+      ], async (values) => {
+        if (!activeClasses.length) {
+          toast('Create or join an active class before adding a student.', true);
+          return false;
+        }
+        const selectedClass = activeClasses.find((item) => item.id === values.classId);
+        if (!selectedClass) {
+          toast('Choose an active class.', true);
+          return false;
+        }
+        const response = await window.SafeQuizApi.post(`/api/classes/${encodeURIComponent(selectedClass.id)}/students`, {
+          name: values.name,
+          email: values.email
+        });
+        const { members } = await window.SafeQuizApi.get('/api/classes/members');
+        state.users = members.map(mapApiUser);
+        render();
+        showStudentInvitation(response, values);
+        return false;
+      });
+      return;
+    }
+
     openDialog('Add user', 'USER MANAGEMENT', [
       { name: 'name', label: 'Full name', required: true },
       { name: 'email', label: 'Email address', type: 'email', required: true },
